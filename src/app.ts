@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import cookieParser from 'cookie-parser';
 import HttpError from './helpers/HttpError.js';
@@ -25,6 +26,8 @@ const allowedOrigins = new Set(
 
 const app = express();
 
+app.disable('x-powered-by');
+
 app.use(
   cors({
     origin(origin, callback) {
@@ -44,10 +47,27 @@ app.use(
     maxAge: 86400,
   }),
 );
+app.use(
+  '/api/docs',
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        upgradeInsecureRequests: null,
+      },
+    },
+  }),
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec),
+);
+
+app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
