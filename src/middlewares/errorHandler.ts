@@ -4,12 +4,23 @@ type AppError = Error & { status?: number };
 
 export default function errorHandler(
   err: AppError,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ) {
   const status = err.status ?? 500;
-  const message = status === 500 ? 'Internal Server Error' : err.message;
+
+  if (status >= 500) {
+    req.log.error(
+      {
+        err,
+        requestId: req.id,
+      },
+      'Unhandled request error',
+    );
+  }
+
+  const message = status >= 500 ? 'Internal Server Error' : err.message;
 
   res.status(status).json({ message });
 }
