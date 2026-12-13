@@ -11,12 +11,14 @@
   "scripts": {
     "setup": "npm install && node scripts/setup.js",
     "dev": "tsx watch src/server.ts",
-    "start": "npx prisma migrate deploy && node dist/server.js",
+    "start": "prisma migrate deploy && node dist/server.js",
     "db:up": "docker compose --env-file .env up -d --wait",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && npm run db:up",
-    "lint": "eslint src prisma.config.ts eslint.config.js",
+    "lint": "eslint src tests prisma.config.ts eslint.config.js vitest.config.ts",
     "build": "prisma generate && tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "format": "prettier --write .",
     "prepare": "husky",
     "postinstall": "prisma generate",
@@ -59,6 +61,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
     "@types/pg": "8.23.1",
+    "@types/supertest": "^7.2.1",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
     "eslint": "^10.16.0",
@@ -68,8 +71,10 @@
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
     "prisma": "7.10.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

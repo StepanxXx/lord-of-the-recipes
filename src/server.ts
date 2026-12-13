@@ -1,11 +1,18 @@
 import 'dotenv/config';
-import app from './app.js';
 import logger from './config/logger.js';
-import prisma from './config/prisma.js';
+import validateEnvironment from './config/validateEnvironment.js';
 
-const PORT = process.env.PORT || 3000;
+const FORCE_SHUTDOWN_TIMEOUT_MS = 10_000;
 
 try {
+  validateEnvironment();
+
+  const [{ default: app }, { default: prisma }] = await Promise.all([
+    import('./app.js'),
+    import('./config/prisma.js'),
+  ]);
+
+  const PORT = process.env.PORT || 3000;
   await prisma.$connect();
 
   const server = app.listen(PORT, () => {
@@ -22,7 +29,16 @@ try {
 
     logger.info({ signal }, 'Shutting down server');
 
+    const forceShutdownTimer = setTimeout(() => {
+      logger.fatal({ signal }, 'Graceful shutdown timed out');
+      server.closeAllConnections();
+      process.exit(1);
+    }, FORCE_SHUTDOWN_TIMEOUT_MS);
+    forceShutdownTimer.unref();
+
     server.close(async closeError => {
+      clearTimeout(forceShutdownTimer);
+
       if (closeError) {
         logger.error({ err: closeError }, 'Error closing HTTP server');
       }

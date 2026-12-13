@@ -9,8 +9,8 @@
 
 ## Технології
 
-Node.js, Express, TypeScript, PostgreSQL, Prisma, Swagger (OpenAPI), Docker Compose та GitHub
-Actions.
+Node.js, Express, TypeScript, PostgreSQL, Prisma, Swagger (OpenAPI), Docker Compose, Cloudinary,
+Pino, Helmet та GitHub Actions.
 
 ## Запуск локально
 
@@ -28,6 +28,7 @@ npm run dev        # API на http://localhost:3000
 
 - [Перевірка стану API](http://localhost:3000/api/health)
 - [Документація Swagger](http://localhost:3000/api/docs)
+- [Postman Collection](postman/foodies-api.postman_collection.json)
 
 ## Структура
 
@@ -52,14 +53,15 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 ## Корисні команди
 
-| Команда             | Що робить                          |
-| ------------------- | ---------------------------------- |
-| `npm run dev`       | Запускає API в режимі розробки     |
-| `npm run build`     | Генерує Prisma Client і збирає API |
-| `npm start`         | Запускає зібраний API              |
-| `npm run lint`      | Перевіряє код через ESLint         |
-| `npm run typecheck` | Перевіряє типи TypeScript          |
-| `npm run format`    | Форматує файли через Prettier      |
+| Команда             | Що робить                           |
+| ------------------- | ----------------------------------- |
+| `npm run dev`       | Запускає API в режимі розробки      |
+| `npm run build`     | Генерує Prisma Client і збирає API  |
+| `npm start`         | Запускає зібраний API               |
+| `npm run lint`      | Перевіряє код через ESLint          |
+| `npm run typecheck` | Перевіряє типи TypeScript           |
+| `npm test`          | Запускає інтеграційні та unit-тести |
+| `npm run format`    | Форматує файли через Prettier       |
 
 ## Змінні оточення
 
@@ -68,12 +70,68 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 - `DATABASE_URL` — рядок підключення до PostgreSQL. Для локальної бази він має відповідати
   `POSTGRES_USER`, `POSTGRES_PASSWORD` та `POSTGRES_DB`.
+- `TEST_DATABASE_URL` — необов'язковий окремий рядок підключення до тестової БД для `npm test`
+  (підставляється як `DATABASE_URL` через `vitest.config.ts`).
 - `FRONTEND_URL` — адреса клієнта, якому дозволені запити до API через CORS.
 - `JWT_ACCESS_SECRET` — ключ підпису access-токенів.
 - `JWT_REFRESH_SECRET` — окремий ключ підпису refresh-токенів.
 - `RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX`, `REFRESH_RATE_LIMIT_MAX` — опціональні налаштування
   rate limiting для non-production (`development`); у `production` завжди діють стандартні ліміти
   (`10` для `register`/`login` і `30` для `refresh` за 15 хвилин).
+- `LOG_LEVEL` — необов'язковий рівень Pino (`debug` локально, `info` у production за замовчуванням).
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — доступ до Cloudinary для
+  avatar і recipe images.
+
+Під час старту API перевіряє обов'язкові змінні та завершується з помилкою до підключення до БД,
+якщо конфігурація неповна. Access і refresh JWT secrets повинні бути різними та мати щонайменше 32
+символи.
+
+## Автентифікація
+
+Access token живе 15 хвилин і передається як `Authorization: Bearer <token>`. Refresh session живе 7
+днів; у БД зберігається лише SHA-256 hash refresh token. Підтримуються одночасні сесії на кількох
+пристроях і rotation під час кожного refresh.
+
+Для browser-клієнта refresh token за замовчуванням зберігається в `HttpOnly` cookie. Native або
+server-клієнт може явно надіслати `X-Refresh-Token-Transport: body`; тоді refresh token повертається
+та приймається в JSON. Цей заголовок навмисно не дозволений browser CORS policy.
+
+## Основні API-групи
+
+| Prefix                                              | Призначення                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------- |
+| `/api/auth`                                         | register, login, refresh, logout поточної або всіх сесій        |
+| `/api/users`                                        | профілі, avatar, followers і following                          |
+| `/api/recipes`                                      | каталог, фільтри, popular, own, favorites і створення/видалення |
+| `/api/categories`, `/api/areas`, `/api/ingredients` | довідники для рецептів                                          |
+| `/api/testimonials`                                 | відгуки користувачів                                            |
+
+Точні request/response schemas і статуси доступні у Swagger.
+
+## Production і деплой
+
+Рекомендована конфігурація для Render або іншої платформи з reverse proxy:
+
+```text
+Build command: npm ci --include=dev && npm run build
+Start command: npm start
+Health check: /api/health
+```
+
+Встановіть `NODE_ENV=production`, production `DATABASE_URL`, HTTPS frontend origin у `FRONTEND_URL`,
+окремі JWT secrets і Cloudinary credentials. У production Express довіряє одному proxy hop, щоб rate
+limiter використовував реальну IP-адресу з платформи, а не адресу proxy. `npm start` спочатку
+застосовує наявні Prisma migrations через `prisma migrate deploy`, після чого запускає
+скомпільований `dist/server.js`.
+
+Перед деплоєм виконайте:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+```
 
 ## Робота з Git
 
