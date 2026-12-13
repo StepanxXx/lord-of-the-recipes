@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authMiddleware from '../middlewares/authMiddleware.js';
+import { authRateLimiter, refreshRateLimiter } from '../middlewares/rateLimiters.js';
 import validateBody from '../middlewares/validateBody.js';
 import { loginSchema, registerSchema } from '../validators/authValidator.js';
 import ctrlWrapper from '../helpers/ctrlWrapper.js';
@@ -46,8 +47,10 @@ const router = Router();
  *         description: Validation error
  *       409:
  *         description: Email is already registered
+ *       429:
+ *         description: Too many requests
  */
-router.post('/register', validateBody(registerSchema), ctrlWrapper(register));
+router.post('/register', authRateLimiter, validateBody(registerSchema), ctrlWrapper(register));
 
 /**
  * @swagger
@@ -77,8 +80,10 @@ router.post('/register', validateBody(registerSchema), ctrlWrapper(register));
  *         description: Validation error
  *       401:
  *         description: Invalid email or password
+ *       429:
+ *         description: Too many requests
  */
-router.post('/login', validateBody(loginSchema), ctrlWrapper(login));
+router.post('/login', authRateLimiter, validateBody(loginSchema), ctrlWrapper(login));
 
 /**
  * @swagger
@@ -91,8 +96,10 @@ router.post('/login', validateBody(loginSchema), ctrlWrapper(login));
  *         description: Token pair rotated successfully
  *       401:
  *         description: Missing, invalid, or expired refresh token cookie
+ *       429:
+ *         description: Too many requests
  */
-router.post('/refresh', ctrlWrapper(refresh));
+router.post('/refresh', refreshRateLimiter, ctrlWrapper(refresh));
 
 /**
  * @swagger
