@@ -1,78 +1,76 @@
-# Foodies
+# Foodies API
 
 ## Про проєкт
 
-Веб-застосунок із рецептами: пошук за категорією, інгредієнтом і регіоном, власні та улюблені
-рецепти, підписки на інших користувачів. Фінальний командний проєкт курсів React + Node.js (GoIT).
-
-У цьому репозиторії — backend (REST API). Frontend розробляється в окремому репозиторії:
+Цей репозиторій містить REST API для Foodies, застосунку для пошуку рецептів. API обслуговує
+автентифікацію, каталог рецептів, фільтри за категорією, інгредієнтом і регіоном та відгуки.
+Клієнтський застосунок розробляється в окремому репозиторії
 [lord-of-the-recipes-front](https://github.com/TetiCaceres/lord-of-the-recipes-front).
 
 ## Технології
 
-- **Backend:** Node.js, Express, TypeScript, PostgreSQL, Prisma, Swagger (OpenAPI)
-- **Інфраструктура:** Docker Compose, GitHub Actions, Render
+Node.js, Express, TypeScript, PostgreSQL, Prisma, Swagger (OpenAPI), Docker Compose та GitHub
+Actions.
 
 ## Запуск локально
 
-Потрібно: Node.js 20.19+, Docker Desktop.
+Потрібні Node.js 22 (версія з `.nvmrc`) і запущений Docker із Docker Compose.
 
 ```bash
-git clone https://github.com/TetiCaceres/Foodies-final-project.git
-cd Foodies-final-project
+git clone https://github.com/TetiCaceres/lord-of-the-recipes.git
+cd lord-of-the-recipes
 git checkout dev
 
-npm run setup      # ставить залежності й створює .env з шаблонів
-# впишіть ключі Cloudinary в backend/.env (отримайте в команди)
+npm run setup      # встановлює залежності й створює .env із шаблону
 npm run db:setup   # запускає PostgreSQL, застосовує міграції, наповнює даними
 npm run dev        # API на http://localhost:3000
 ```
 
-Перевірка: http://localhost:3000/api/health, документація http://localhost:3000/api/docs
+- [Перевірка стану API](http://localhost:3000/api/health)
+- [Документація Swagger](http://localhost:3000/api/docs)
+
+## Структура
+
+- `src/` — сервер Express, маршрути та логіка API.
+- `prisma/` — схема та міграції PostgreSQL.
+- `data/` — CSV-файли для початкового наповнення бази.
 
 ## База даних
 
 PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
-| Команда                                               | Що робить                                           |
-| ----------------------------------------------------- | --------------------------------------------------- |
-| `npm run db:up`                                       | запускає PostgreSQL                                 |
-| `npm run db:setup`                                    | БД + міграції + seed з `backend/data/*.csv`         |
-| `npm run db:seed`                                     | повторно наповнює даними (безпечно, дублів не буде) |
-| `npm run db:reset`                                    | видаляє БД разом із даними                          |
-| `npm run prisma:migrate -w backend -- --name <назва>` | нова міграція після зміни `schema.prisma`           |
+| Команда                                    | Що робить                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `npm run db:up`                            | Запускає PostgreSQL                                               |
+| `npm run db:down`                          | Зупиняє PostgreSQL                                                |
+| `npm run db:setup`                         | Запускає PostgreSQL, застосовує міграції та імпортує `data/*.csv` |
+| `npm run db:seed`                          | Імпортує початкові дані, пропускаючи дублікати                    |
+| `npm run db:reset`                         | Видаляє локальні дані PostgreSQL і запускає порожню базу          |
+| `npm run prisma:migrate -- --name <назва>` | Створює міграцію після зміни `prisma/schema.prisma`               |
 
 Версію Prisma не оновлюйте без обговорення з командою (зафіксовано 7.x).
 
 ## Корисні команди
 
-| Команда                     | Що робить                          |
-| --------------------------- | ---------------------------------- |
-| `npm run dev`               | запускає backend у режимі розробки |
-| `npm run db:up` / `db:down` | запускає / зупиняє PostgreSQL      |
-| `npm run db:reset`          | видаляє дані БД і запускає заново  |
-| `npm run lint`              | перевірка ESLint                   |
-| `npm run typecheck`         | перевірка типів TypeScript         |
-| `npm run build`             | збірка проєкту                     |
-| `npm run format`            | форматування Prettier              |
+| Команда             | Що робить                          |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Запускає API в режимі розробки     |
+| `npm run build`     | Генерує Prisma Client і збирає API |
+| `npm start`         | Запускає зібраний API              |
+| `npm run lint`      | Перевіряє код через ESLint         |
+| `npm run typecheck` | Перевіряє типи TypeScript          |
+| `npm run format`    | Форматує файли через Prettier      |
 
 ## Змінні оточення
 
-Шаблон: `backend/.env.template`. Справжній `.env` не комітимо.
+Локальні налаштування зберігаються в кореневому `.env`, який ігнорує Git. Перелік змінних є в
+[`.env.template`](.env.template).
 
-`FRONTEND_URL` — адреса фронтенду, з якої дозволені запити до API (CORS).
+- `DATABASE_URL` — рядок підключення до PostgreSQL. Для локальної бази він має відповідати
+  `POSTGRES_USER`, `POSTGRES_PASSWORD` та `POSTGRES_DB`.
+- `JWT_SECRET` і `JWT_EXPIRES_IN` — ключ підпису й термін дії токенів. Задайте власний `JWT_SECRET`.
+- `FRONTEND_URL` — адреса клієнта, якому дозволені запити до API через CORS.
 
 ## Робота з Git
 
 Див. [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Посилання
-
-- Репозиторій фронтенду:
-  [lord-of-the-recipes-front](https://github.com/TetiCaceres/lord-of-the-recipes-front)
-- Swagger: _буде після деплою_
-- Frontend: _буде після деплою_
-
-## Команда
-
-- _додайте імена учасників_

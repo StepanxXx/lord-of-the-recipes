@@ -28,4 +28,4 @@ coverage/
 
 
 # згенерований Prisma Client
-backend/src/generated
+/src/generated/
