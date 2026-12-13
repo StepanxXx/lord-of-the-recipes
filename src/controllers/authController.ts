@@ -1,13 +1,33 @@
 import type { Request, Response } from 'express';
-import jwt, { type SignOptions } from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import prisma from '../config/prisma.js';
+import {
+  clearRefreshTokenCookie,
+  REFRESH_TOKEN_NAME,
+  setRefreshTokenCookie,
+} from '../helpers/authCookies.js';
 import HttpError from '../helpers/HttpError.js';
+import { createSessionTokenPair, rotateSessionTokenPair } from '../services/authServices.js';
 
-const generateToken = (userId: string): string => {
-  const expiresIn = process.env.JWT_EXPIRES_IN as SignOptions['expiresIn'];
+const REFRESH_TOKEN_TRANSPORT_HEADER = 'X-Refresh-Token-Transport';
+const BODY_REFRESH_TOKEN_TRANSPORT = 'body';
 
-  return jwt.sign({ sub: userId }, process.env.JWT_SECRET!, { expiresIn });
+const usesBodyRefreshTokenTransport = (req: Request): boolean =>
+  req.get(REFRESH_TOKEN_TRANSPORT_HEADER)?.trim().toLowerCase() === BODY_REFRESH_TOKEN_TRANSPORT;
+
+const prepareTokenResponse = (
+  req: Request,
+  res: Response,
+  accessToken: string,
+  refreshToken: string,
+) => {
+  if (usesBodyRefreshTokenTransport(req)) {
+    clearRefreshTokenCookie(res);
+    return { accessToken, refreshToken };
+  }
+
+  setRefreshTokenCookie(res, refreshToken);
+  return { accessToken };
 };
 
 export const register = async (req: Request, res: Response) => {
@@ -30,12 +50,9 @@ export const register = async (req: Request, res: Response) => {
     },
   });
 
-  const token = generateToken(newUser.id);
+  const { accessToken, refreshToken } = await createSessionTokenPair(newUser.id);
 
-  await prisma.user.update({
-    where: { id: newUser.id },
-    data: { token },
-  });
+  const tokenResponse = prepareTokenResponse(req, res, accessToken, refreshToken);
 
   res.status(201).json({
     user: {
@@ -44,7 +61,7 @@ export const register = async (req: Request, res: Response) => {
       email: newUser.email,
       avatar: newUser.avatar,
     },
-    token,
+    ...tokenResponse,
   });
 };
 
@@ -63,12 +80,9 @@ export const login = async (req: Request, res: Response) => {
     throw new HttpError(401, 'Invalid credentials');
   }
 
-  const token = generateToken(user.id);
+  const { accessToken, refreshToken } = await createSessionTokenPair(user.id);
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { token },
-  });
+  const tokenResponse = prepareTokenResponse(req, res, accessToken, refreshToken);
 
   res.status(200).json({
     user: {
@@ -77,8 +91,34 @@ export const login = async (req: Request, res: Response) => {
       email: user.email,
       avatar: user.avatar,
     },
-    token,
+    ...tokenResponse,
   });
+};
+
+export const refresh = async (req: Request, res: Response) => {
+  const usesBodyTransport = usesBodyRefreshTokenTransport(req);
+  const bodyRefreshToken =
+    typeof req.body === 'object' && req.body !== null
+      ? (req.body as { refreshToken?: unknown }).refreshToken
+      : undefined;
+
+  const refreshToken = usesBodyTransport ? bodyRefreshToken : req.cookies?.[REFRESH_TOKEN_NAME];
+
+  if (typeof refreshToken !== 'string' || !refreshToken) {
+    throw new HttpError(401, 'Refresh token not provided');
+  }
+
+  const { accessToken, refreshToken: nextRefreshToken } =
+    await rotateSessionTokenPair(refreshToken);
+
+  if (usesBodyTransport) {
+    clearRefreshTokenCookie(res);
+    res.status(200).json({ accessToken, refreshToken: nextRefreshToken });
+    return;
+  }
+
+  setRefreshTokenCookie(res, nextRefreshToken);
+  res.status(200).json({ accessToken });
 };
 
 export const logout = async (req: Request, res: Response) => {
@@ -86,10 +126,32 @@ export const logout = async (req: Request, res: Response) => {
     throw new HttpError(401, 'Not authorized');
   }
 
-  await prisma.user.update({
-    where: { id: req.user.sub },
-    data: { token: null },
+  const { sub, sid } = req.user;
+
+  await prisma.refreshToken.deleteMany({
+    where: {
+      id: sid,
+      userId: sub,
+    },
   });
+
+  clearRefreshTokenCookie(res);
+
+  res.status(204).end();
+};
+
+export const logoutAll = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new HttpError(401, 'Not authorized');
+  }
+
+  const { sub } = req.user;
+
+  await prisma.refreshToken.deleteMany({
+    where: { userId: sub },
+  });
+
+  clearRefreshTokenCookie(res);
 
   res.status(204).end();
 };

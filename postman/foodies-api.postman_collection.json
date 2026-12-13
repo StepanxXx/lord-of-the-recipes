@@ -1,0 +1,582 @@
+{
+  "info": {
+    "_postman_id": "b5e61d6b-92ec-4a66-b80c-2d704d01dd9f",
+    "name": "Foodies API",
+    "description": "Приклади запитів для Foodies API. Рекомендований порядок першого запуску: Health → Auth/Register primary → Auth/Register secondary → References → Recipes/Public/List recipes → інші запити. Test scripts автоматично зберігають токени та ID у змінних колекції.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "otherToken", "value": "" },
+    { "key": "primaryEmail", "value": "" },
+    { "key": "otherEmail", "value": "" },
+    { "key": "password", "value": "StrongPass123" },
+    { "key": "currentUserId", "value": "" },
+    { "key": "otherUserId", "value": "" },
+    { "key": "recipeId", "value": "" },
+    { "key": "createdRecipeId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "areaId", "value": "" },
+    { "key": "ingredientId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health",
+            "description": "Очікується 200 і { status: 'ok' }."
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/docs/",
+            "description": "Відкриває Swagger UI у браузері."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register primary user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('primaryEmail')) {",
+                  "  pm.collectionVariables.set('primaryEmail', `student-${Date.now()}@example.com`);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.collectionVariables.set('currentUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Primary Student\",\n  \"email\": \"{{primaryEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Створює основного користувача і зберігає token та currentUserId. Щоб зареєструвати нового ще раз, очисть primaryEmail у Variables колекції."
+          }
+        },
+        {
+          "name": "Register secondary user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('otherEmail')) {",
+                  "  pm.collectionVariables.set('otherEmail', `student-other-${Date.now()}@example.com`);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('otherToken', body.token);",
+                  "  pm.collectionVariables.set('otherUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Secondary Student\",\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Створює другого користувача для перевірки follow, ownership та ізоляції favorites."
+          }
+        },
+        {
+          "name": "Login primary user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.collectionVariables.set('currentUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{primaryEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Logout primary user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Очікується 204. Після logout поточний token стає невалідним; виконай Login знову для наступних приватних запитів."
+          }
+        }
+      ]
+    },
+    {
+      "name": "References",
+      "item": [
+        {
+          "name": "Get categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.length) pm.collectionVariables.set('categoryId', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Get areas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.length) pm.collectionVariables.set('areaId', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/areas"
+          }
+        },
+        {
+          "name": "Get ingredients",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.length) pm.collectionVariables.set('ingredientId', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ingredients"
+          }
+        },
+        {
+          "name": "Get testimonials",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/testimonials"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get current user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/current"
+          }
+        },
+        {
+          "name": "Get secondary user profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+          }
+        },
+        {
+          "name": "Update avatar",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": [],
+                  "description": "У Postman вручну вибери локальний image-файл до 5 MB."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/users/avatars"
+          }
+        },
+        {
+          "name": "Get secondary user followers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{otherUserId}}/followers?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Get my following",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/following?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Follow secondary user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{otherUserId}}/follow"
+          }
+        },
+        {
+          "name": "Unfollow secondary user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{otherUserId}}/follow"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recipes - Public",
+      "item": [
+        {
+          "name": "List recipes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.data && body.data.length) pm.collectionVariables.set('recipeId', body.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes?page=1&limit=12",
+            "description": "Зберігає ID першого рецепта у recipeId. Додаткові фільтри: category, area, ingredient, owner."
+          }
+        },
+        {
+          "name": "List recipes with filters",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes?category={{categoryId}}&area={{areaId}}&ingredient={{ingredientId}}&page=1&limit=12"
+          }
+        },
+        {
+          "name": "Get popular recipes",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/popular"
+          }
+        },
+        {
+          "name": "Get recipe by ID",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{recipeId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recipes - Favorites",
+      "item": [
+        {
+          "name": "Get my favorites",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Add recipe to favorites",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{recipeId}}/favorites",
+            "description": "Перший запит: 201. Повторний запит: 409."
+          }
+        },
+        {
+          "name": "Remove recipe from favorites",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{recipeId}}/favorites",
+            "description": "Перше видалення: 204. Повторне: 404."
+          }
+        },
+        {
+          "name": "Get secondary user's favorites",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12",
+            "description": "Перевірка ізоляції: список не повинен успадковувати favorites основного користувача."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recipes - Own",
+      "item": [
+        {
+          "name": "Get my recipes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/own?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Create recipe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('createdRecipeId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Student Test Recipe", "type": "text" },
+                {
+                  "key": "description",
+                  "value": "Recipe created from the Postman collection",
+                  "type": "text"
+                },
+                {
+                  "key": "instructions",
+                  "value": "Mix the ingredients and cook until ready.",
+                  "type": "text"
+                },
+                { "key": "time", "value": "30", "type": "text" },
+                { "key": "category", "value": "{{categoryId}}", "type": "text" },
+                { "key": "area", "value": "{{areaId}}", "type": "text" },
+                {
+                  "key": "ingredients",
+                  "value": "[{\"id\":\"{{ingredientId}}\",\"measure\":\"100g\"}]",
+                  "type": "text"
+                },
+                {
+                  "key": "thumb",
+                  "type": "file",
+                  "src": [],
+                  "description": "У Postman вручну вибери локальний image-файл до 5 MB."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/recipes",
+            "description": "Перед запуском виконай Get categories, Get areas і Get ingredients та вибери файл thumb."
+          }
+        },
+        {
+          "name": "Delete created recipe",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{createdRecipeId}}",
+            "description": "Видаляє рецепт, створений попереднім запитом. Очікується 204."
+          }
+        },
+        {
+          "name": "Try to delete another user's recipe",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{createdRecipeId}}",
+            "description": "Запусти до Delete created recipe. Очікується 403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Negative examples",
+      "item": [
+        {
+          "name": "Private request without token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites",
+            "description": "Очікується 401."
+          }
+        },
+        {
+          "name": "Invalid pagination",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes?page=0&limit=101",
+            "description": "Очікується 400."
+          }
+        },
+        {
+          "name": "Missing recipe",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/non-existing-recipe-id",
+            "description": "Очікується 404."
+          }
+        },
+        {
+          "name": "Register with invalid body",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Очікується 400."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
+import cookieParser from 'cookie-parser';
+import HttpError from './helpers/HttpError.js';
 
 import swaggerSpec from './config/swagger.js';
 import healthRoutes from './routes/healthRoutes.js';
@@ -14,10 +16,36 @@ import recipesRoutes from './routes/recipesRoutes.js';
 import notFound from './middlewares/notFound.js';
 import errorHandler from './middlewares/errorHandler.js';
 
+const allowedOrigins = new Set(
+  (process.env.FRONTEND_URL ?? '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean),
+);
+
 const app = express();
 
-app.use(cors({ origin: process.env.FRONTEND_URL }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (origin === undefined) {
+        return callback(null, false);
+      }
+
+      if (allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new HttpError(403, 'Origin not allowed'));
+    },
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+    maxAge: 86400,
+  }),
+);
 app.use(express.json());
+app.use(cookieParser());
 
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/health', healthRoutes);

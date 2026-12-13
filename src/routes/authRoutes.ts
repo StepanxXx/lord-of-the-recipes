@@ -3,7 +3,7 @@ import authMiddleware from '../middlewares/authMiddleware.js';
 import validateBody from '../middlewares/validateBody.js';
 import { loginSchema, registerSchema } from '../validators/authValidator.js';
 import ctrlWrapper from '../helpers/ctrlWrapper.js';
-import { login, logout, register } from '../controllers/authController.js';
+import { login, logout, logoutAll, refresh, register } from '../controllers/authController.js';
 
 const router = Router();
 
@@ -82,6 +82,20 @@ router.post('/login', validateBody(loginSchema), ctrlWrapper(login));
 
 /**
  * @swagger
+ * /auth/refresh:
+ *   post:
+ *     summary: Rotate refresh token cookie and issue a new access token
+ *     tags: [Auth]
+ *     responses:
+ *       200:
+ *         description: Token pair rotated successfully
+ *       401:
+ *         description: Missing, invalid, or expired refresh token cookie
+ */
+router.post('/refresh', ctrlWrapper(refresh));
+
+/**
+ * @swagger
  * /auth/logout:
  *   post:
  *     summary: Log out current user and invalidate session token
@@ -95,5 +109,21 @@ router.post('/login', validateBody(loginSchema), ctrlWrapper(login));
  *         description: Missing, invalid, or revoked Bearer token
  */
 router.post('/logout', authMiddleware, ctrlWrapper(logout));
+
+/**
+ * @swagger
+ * /auth/logout-all:
+ *   post:
+ *     summary: Log out current user from all devices and invalidate all sessions
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       204:
+ *         description: Logged out from all devices successfully (no content)
+ *       401:
+ *         description: Missing, invalid, or revoked Bearer token
+ */
+router.post('/logout-all', authMiddleware, ctrlWrapper(logoutAll));
 
 export default router;

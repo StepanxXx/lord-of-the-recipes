@@ -68,8 +68,9 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 - `DATABASE_URL` — рядок підключення до PostgreSQL. Для локальної бази він має відповідати
   `POSTGRES_USER`, `POSTGRES_PASSWORD` та `POSTGRES_DB`.
-- `JWT_SECRET` і `JWT_EXPIRES_IN` — ключ підпису й термін дії токенів. Задайте власний `JWT_SECRET`.
 - `FRONTEND_URL` — адреса клієнта, якому дозволені запити до API через CORS.
+- `JWT_ACCESS_SECRET` — ключ підпису access-токенів.
+- `JWT_REFRESH_SECRET` — окремий ключ підпису refresh-токенів.
 
 ## Робота з Git
 
