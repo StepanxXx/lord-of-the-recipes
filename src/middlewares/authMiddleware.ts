@@ -1,11 +1,9 @@
 import type { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import HttpError from '../helpers/HttpError.js';
+import { verifyAccessToken, type AuthTokenPayload } from '../services/authServices.js';
 
-export interface AuthPayload extends jwt.JwtPayload {
-  sub: string;
-}
+export type AuthPayload = AuthTokenPayload;
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -13,39 +11,42 @@ declare module 'express-serve-static-core' {
   }
 }
 
-const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+const authMiddleware = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     next(new HttpError(401, 'Token not provided'));
     return;
   }
 
-  const token = authHeader.split(' ')[1];
+  const parts = authHeader.split(' ');
+  const token = parts.length === 2 ? parts[1] : undefined;
   if (!token) {
     next(new HttpError(401, 'Token not provided'));
     return;
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as AuthPayload;
-    if (!decoded.sub) {
-      next(new HttpError(401, 'Invalid token payload'));
-      return;
-    }
+    const payload = verifyAccessToken(token);
+    const { sub, sid } = payload;
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.sub },
-      select: { id: true, token: true },
+    const session = await prisma.refreshToken.findFirst({
+      where: {
+        id: sid,
+        userId: sub,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
     });
-    if (!user || user.token !== token) {
+
+    if (!session) {
       next(new HttpError(401, 'Not authorized'));
       return;
     }
 
-    req.user = decoded;
+    req.user = payload;
     next();
-  } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+  } catch (error) {
+    next(error);
   }
 };
 
