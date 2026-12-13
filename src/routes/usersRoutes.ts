@@ -16,6 +16,7 @@ import validateQuery from '../middlewares/validateQuery.js';
 import { upload } from '../middlewares/uploadMiddleware.js';
 import { paginationSchema } from '../helpers/pagination.js';
 import handleUploadErrors from '../middlewares/handleUploadErrors.js';
+import cleanupUploadedFile from '../middlewares/cleanupUploadedFile.js';
 
 const router = Router();
 
@@ -70,8 +71,18 @@ router.get('/current', ctrlWrapper(getCurrentUser));
  *         description: Missing or invalid image file
  *       401:
  *         description: Not authorized
+ *       413:
+ *         description: Avatar image exceeds the 5 MiB limit
+ *       502:
+ *         description: Image service failed to upload the avatar
  */
-router.patch('/avatars', upload.single('avatar'), ctrlWrapper(updateAvatar), handleUploadErrors);
+router.patch(
+  '/avatars',
+  upload.single('avatar'),
+  cleanupUploadedFile,
+  ctrlWrapper(updateAvatar),
+  handleUploadErrors,
+);
 
 /**
  * @swagger
