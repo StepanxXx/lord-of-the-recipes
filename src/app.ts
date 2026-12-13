@@ -16,6 +16,7 @@ import testimonialsRoutes from './routes/testimonialsRoutes.js';
 import recipesRoutes from './routes/recipesRoutes.js';
 import notFound from './middlewares/notFound.js';
 import errorHandler from './middlewares/errorHandler.js';
+import httpLogger from './middlewares/httpLogger.js';
 
 const allowedOrigins = new Set(
   (process.env.FRONTEND_URL ?? '')
@@ -27,6 +28,7 @@ const allowedOrigins = new Set(
 const app = express();
 
 app.disable('x-powered-by');
+app.use(httpLogger);
 
 app.use(
   cors({
