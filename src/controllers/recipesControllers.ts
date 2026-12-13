@@ -1,9 +1,14 @@
 import type { Request, Response } from 'express';
 
 import * as recipesService from '../services/recipesServices.js';
-import type { RecipesQuery } from '../validators/recipesValidator.js';
+import type { CreateRecipeBody, RecipesQuery } from '../validators/recipesValidator.js';
 import HttpError from '../helpers/HttpError.js';
 import type { PaginationQuery } from '../helpers/pagination.js';
+import {
+  deleteFromCloudinary,
+  RECIPE_IMAGE_UPLOAD,
+  uploadToCloudinary,
+} from '../helpers/uploadToCloudinary.js';
 
 export const getRecipes = async (req: Request, res: Response) => {
   const query: RecipesQuery = res.locals.query;
@@ -76,16 +81,40 @@ export const deleteRecipe = async (req: Request, res: Response) => {
     throw new HttpError(401, 'Not authorized');
   }
   const recipeId = req.params.id as string;
-  const ownerId = await recipesService.findRecipeOwnerId(recipeId);
-  if (!ownerId) {
+  const recipe = await recipesService.findRecipeOwnerAndThumb(recipeId);
+  if (!recipe) {
     throw new HttpError(404, 'Recipe not found');
   }
-  if (ownerId !== req.user.sub) {
+  if (recipe.ownerId !== req.user.sub) {
     throw new HttpError(403, 'You can delete only your own recipes');
   }
   const result = await recipesService.deleteOwnRecipe(recipeId, req.user.sub);
   if (!result) {
     throw new HttpError(404, 'Recipe not found');
   }
+  await deleteFromCloudinary(recipe.thumb);
   res.status(204).end();
+};
+
+export const addRecipe = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new HttpError(401, 'Not authorized');
+  }
+  if (!req.file) {
+    throw new HttpError(400, 'Recipe image is required');
+  }
+  const body: CreateRecipeBody = req.body;
+  const unknown = await recipesService.findUnknownRefs(body);
+  if (unknown.length) {
+    throw new HttpError(400, `Unknown ${unknown.join(', ')}`);
+  }
+
+  const thumb = await uploadToCloudinary(req.file.path, req.user.sub, RECIPE_IMAGE_UPLOAD);
+  try {
+    const recipe = await recipesService.createRecipe(req.user.sub, body, thumb);
+    res.status(201).json(recipe);
+  } catch (error) {
+    await deleteFromCloudinary(thumb);
+    throw error;
+  }
 };

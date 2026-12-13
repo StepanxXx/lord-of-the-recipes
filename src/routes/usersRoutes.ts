@@ -15,6 +15,7 @@ import { userIdParamSchema } from '../validators/usersValidator.js';
 import validateQuery from '../middlewares/validateQuery.js';
 import { upload } from '../middlewares/uploadMiddleware.js';
 import { paginationSchema } from '../helpers/pagination.js';
+import handleUploadErrors from '../middlewares/handleUploadErrors.js';
 
 const router = Router();
 
@@ -70,7 +71,7 @@ router.get('/current', ctrlWrapper(getCurrentUser));
  *       401:
  *         description: Not authorized
  */
-router.patch('/avatars', upload.single('avatar'), ctrlWrapper(updateAvatar));
+router.patch('/avatars', upload.single('avatar'), ctrlWrapper(updateAvatar), handleUploadErrors);
 
 /**
  * @swagger

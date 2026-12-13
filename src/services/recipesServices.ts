@@ -105,13 +105,11 @@ export const listFavoriteRecipes = async (userId: string, pagination: Pagination
 export const listOwnRecipes = async (ownerId: string, pagination: PaginationQuery) =>
   listRecipes({ ...pagination, owner: ownerId });
 
-export const findRecipeOwnerId = async (id: string) => {
-  const recipe = await prisma.recipe.findUnique({
+export const findRecipeOwnerAndThumb = (id: string) =>
+  prisma.recipe.findUnique({
     where: { id },
-    select: { ownerId: true },
+    select: { ownerId: true, thumb: true },
   });
-  return recipe?.ownerId ?? null;
-};
 
 export const deleteOwnRecipe = async (id: string, ownerId: string) => {
   const { count } = await prisma.recipe.deleteMany({ where: { id, ownerId } });
@@ -130,4 +128,24 @@ export const findUnknownRefs = async ({ category, area, ingredients }: CreateRec
   if (!areas) unknown.push('area');
   if (knownIngredients !== ingredientIds.length) unknown.push('ingredients');
   return unknown;
+};
+
+export const createRecipe = (ownerId: string, body: CreateRecipeBody, thumb: string) => {
+  const { title, description, instructions, time, category, area, ingredients } = body;
+  return prisma.recipe.create({
+    data: {
+      title,
+      description,
+      instructions,
+      time,
+      thumb,
+      ownerId,
+      categoryId: category,
+      areaId: area,
+      ingredients: {
+        create: ingredients.map(({ id, measure }) => ({ ingredientId: id, measure })),
+      },
+    },
+    select: recipeDetailsSelect,
+  });
 };
