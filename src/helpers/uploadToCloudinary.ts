@@ -1,4 +1,4 @@
-import { v2 as cloudinary } from 'cloudinary';
+import { v2 as cloudinary, type UploadApiOptions } from 'cloudinary';
 import fs from 'node:fs/promises';
 
 cloudinary.config({
@@ -7,15 +7,40 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export const uploadToCloudinary = async (filePath: string, userId: string): Promise<string> => {
+export interface ImageUploadOptions {
+  folder: string;
+  prefix: string;
+  transformation: UploadApiOptions['transformation'];
+}
+
+const AVATAR_UPLOAD: ImageUploadOptions = {
+  folder: 'foodies/avatars',
+  prefix: 'avatar',
+  transformation: [
+    { width: 250, height: 250, crop: 'fill', gravity: 'face' },
+    { quality: 'auto', fetch_format: 'auto' },
+  ],
+};
+
+export const RECIPE_IMAGE_UPLOAD: ImageUploadOptions = {
+  folder: 'foodies/recipes',
+  prefix: 'recipe',
+  transformation: [
+    { width: 1200, height: 1200, crop: 'limit' },
+    { quality: 'auto', fetch_format: 'auto' },
+  ],
+};
+
+export const uploadToCloudinary = async (
+  filePath: string,
+  userId: string,
+  { folder, prefix, transformation }: ImageUploadOptions = AVATAR_UPLOAD,
+): Promise<string> => {
   try {
     const result = await cloudinary.uploader.upload(filePath, {
-      folder: 'foodies/avatars',
-      public_id: `avatar_${userId}_${Date.now()}`,
-      transformation: [
-        { width: 250, height: 250, crop: 'fill', gravity: 'face' },
-        { quality: 'auto', fetch_format: 'auto' },
-      ],
+      folder,
+      public_id: `${prefix}_${userId}_${Date.now()}`,
+      transformation,
     });
     return result.secure_url;
   } finally {

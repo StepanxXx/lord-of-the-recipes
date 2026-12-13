@@ -1,7 +1,8 @@
 import type { Prisma } from '../generated/prisma/client.js';
 import prisma from '../config/prisma.js';
-import type { RecipesQuery } from '../validators/recipesValidator.js';
-import { getSkip, countPagination } from '../helpers/pagination.js';
+import type { RecipesQuery, CreateRecipeBody } from '../validators/recipesValidator.js';
+import { getSkip, countPagination, PaginationQuery } from '../helpers/pagination.js';
+import { isPrismaError } from '../helpers/prismaErrors.js';
 
 const recipeCardSelect = {
   id: true,
@@ -60,3 +61,91 @@ export const listPopularRecipes = () =>
     orderBy: [{ favoritedBy: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }],
     take: POPULAR_LIMIT,
   });
+
+export const recipeExists = async (id: string) => {
+  const recipe = await prisma.recipe.findUnique({ where: { id }, select: { id: true } });
+  return recipe !== null;
+};
+
+export const addFavorite = async (userId: string, recipeId: string) => {
+  try {
+    await prisma.userFavorite.create({ data: { userId, recipeId } });
+    return true;
+  } catch (error) {
+    if (isPrismaError(error, 'P2002')) return false;
+    throw error;
+  }
+};
+
+export const removeFavorite = async (userId: string, recipeId: string) => {
+  const { count } = await prisma.userFavorite.deleteMany({ where: { userId, recipeId } });
+  return count > 0;
+};
+
+export const listFavoriteRecipes = async (userId: string, pagination: PaginationQuery) => {
+  const where = { userId };
+
+  const [total, favorites] = await Promise.all([
+    prisma.userFavorite.count({ where }),
+    prisma.userFavorite.findMany({
+      where,
+      select: { recipe: { select: recipeCardSelect } },
+      orderBy: [{ createdAt: 'desc' }, { recipeId: 'asc' }],
+      skip: getSkip(pagination),
+      take: pagination.limit,
+    }),
+  ]);
+
+  return {
+    data: favorites.map(f => f.recipe),
+    pagination: countPagination(total, pagination),
+  };
+};
+
+export const listOwnRecipes = async (ownerId: string, pagination: PaginationQuery) =>
+  listRecipes({ ...pagination, owner: ownerId });
+
+export const findRecipeOwnerAndThumb = (id: string) =>
+  prisma.recipe.findUnique({
+    where: { id },
+    select: { ownerId: true, thumb: true },
+  });
+
+export const deleteOwnRecipe = async (id: string, ownerId: string) => {
+  const { count } = await prisma.recipe.deleteMany({ where: { id, ownerId } });
+  return count > 0;
+};
+
+export const findUnknownRefs = async ({ category, area, ingredients }: CreateRecipeBody) => {
+  const ingredientIds = ingredients.map(ingredient => ingredient.id);
+  const [categories, areas, knownIngredients] = await Promise.all([
+    prisma.category.count({ where: { id: category } }),
+    prisma.area.count({ where: { id: area } }),
+    prisma.ingredient.count({ where: { id: { in: ingredientIds } } }),
+  ]);
+  const unknown: string[] = [];
+  if (!categories) unknown.push('category');
+  if (!areas) unknown.push('area');
+  if (knownIngredients !== ingredientIds.length) unknown.push('ingredients');
+  return unknown;
+};
+
+export const createRecipe = (ownerId: string, body: CreateRecipeBody, thumb: string) => {
+  const { title, description, instructions, time, category, area, ingredients } = body;
+  return prisma.recipe.create({
+    data: {
+      title,
+      description,
+      instructions,
+      time,
+      thumb,
+      ownerId,
+      categoryId: category,
+      areaId: area,
+      ingredients: {
+        create: ingredients.map(({ id, measure }) => ({ ingredientId: id, measure })),
+      },
+    },
+    select: recipeDetailsSelect,
+  });
+};
