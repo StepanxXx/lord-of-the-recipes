@@ -1,5 +1,5 @@
 import { v2 as cloudinary, type UploadApiOptions } from 'cloudinary';
-import fs from 'node:fs/promises';
+import HttpError from './HttpError.js';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -43,8 +43,8 @@ export const uploadToCloudinary = async (
       transformation,
     });
     return result.secure_url;
-  } finally {
-    await fs.unlink(filePath).catch(() => {});
+  } catch {
+    throw new HttpError(502, 'Image upload failed');
   }
 };
 

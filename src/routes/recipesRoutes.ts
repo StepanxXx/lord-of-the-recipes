@@ -18,6 +18,7 @@ import { paginationSchema } from '../helpers/pagination.js';
 import validateBody from '../middlewares/validateBody.js';
 import { upload } from '../middlewares/uploadMiddleware.js';
 import handleUploadErrors from '../middlewares/handleUploadErrors.js';
+import cleanupUploadedFile from '../middlewares/cleanupUploadedFile.js';
 import { createRecipeSchema, recipesQuerySchema } from '../validators/recipesValidator.js';
 
 const recipesRouter = Router();
@@ -295,7 +296,7 @@ recipesRouter.get('/', validateQuery(recipesQuerySchema), ctrlWrapper(getRecipes
  *             schema:
  *               $ref: '#/components/schemas/RecipeDetails'
  *       400:
- *         description: Invalid body, unknown ids, or a missing, too large or non-image file
+ *         description: Invalid body, unknown ids, or a missing or non-image file
  *         content:
  *           application/json:
  *             schema:
@@ -304,11 +305,28 @@ recipesRouter.get('/', validateQuery(recipesQuerySchema), ctrlWrapper(getRecipes
  *               message: Unknown category
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       413:
+ *         description: Recipe image exceeds the 5 MiB limit
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               message: File is too large
+ *       502:
+ *         description: Image service failed to upload the recipe image
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               message: Image upload failed
  */
 recipesRouter.post(
   '/',
   authMiddleware,
   upload.single('thumb'),
+  cleanupUploadedFile,
   validateBody(createRecipeSchema),
   ctrlWrapper(addRecipe),
   handleUploadErrors,
