@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(255)
+  email     String   @unique @db.VarChar(255)
+  password  String?
+  avatar    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recipes       Recipe[]
+  testimonials  Testimonial[]
+  favorites     UserFavorite[]
+  followers     UserFollower[] @relation("Following")
+  following     UserFollower[] @relation("Follower")
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Category {
+  id      String   @id @default(cuid())
+  name    String   @db.VarChar(100)
+  recipes Recipe[]
+
+  @@map("categories")
+}
+
+model Area {
+  id      String   @id @default(cuid())
+  name    String   @db.VarChar(255)
+  recipes Recipe[]
+
+  @@map("areas")
+}
+
+model Ingredient {
+  id          String  @id @default(cuid())
+  name        String? @db.VarChar(255)
+  description String?
+  img         String?
+
+  recipeIngredients RecipeIngredient[]
+
+  @@map("ingredients")
+}
+
+model Testimonial {
+  id          String @id @default(cuid())
+  ownerId     String @map("owner_id")
+  testimonial String
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("testimonials")
+}
+
+model Recipe {
+  id           String   @id @default(cuid())
+  title        String   @db.VarChar(255)
+  categoryId   String?  @map("category_id")
+  areaId       String?  @map("area_id")
+  instructions String?
+  description  String?
+  thumb        String?
+  preview      String?
+  time         Int?
+  ownerId      String   @map("owner_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  category    Category?          @relation(fields: [categoryId], references: [id])
+  area        Area?              @relation(fields: [areaId], references: [id])
+  owner       User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+  favoritedBy UserFavorite[]
+
+  @@index([categoryId])
+  @@index([areaId])
+  @@index([ownerId])
+  @@map("recipes")
+}
+
+model RecipeIngredient {
+  recipeId     String  @map("recipe_id")
+  ingredientId String  @map("ingredient_id")
+  measure      String? @db.VarChar(100)
+
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@id([recipeId, ingredientId])
+  @@index([ingredientId])
+  @@map("recipe_ingredients")
+}
+
+model UserFavorite {
+  userId    String   @map("user_id")
+  recipeId  String   @map("recipe_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+  @@index([recipeId])
+  @@map("user_favorites")
+}
+
+model UserFollower {
+  followerId  String   @map("follower_id")
+  followingId String   @map("following_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+  @@map("user_followers")
+}
