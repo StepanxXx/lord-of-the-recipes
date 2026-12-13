@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b5e61d6b-92ec-4a66-b80c-2d704d01dd9f",
     "name": "Foodies API",
-    "description": "Приклади запитів для Foodies API. Рекомендований порядок першого запуску: Health → Auth/Register primary → Auth/Register secondary → References → Recipes/Public/List recipes → інші запити. Test scripts автоматично зберігають токени та ID у змінних колекції.",
+    "description": "Приклади запитів для Foodies API. Рекомендований порядок першого запуску: Health → Auth/Register primary user (cookie mode) → Auth/Register secondary user → References → Recipes/Public/List recipes → інші запити. Test scripts автоматично зберігають accessToken, refreshToken, previousRefreshToken та ID у змінних колекції.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -10,16 +10,19 @@
     "bearer": [
       {
         "key": "token",
-        "value": "{{token}}",
+        "value": "{{accessToken}}",
         "type": "string"
       }
     ]
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000" },
-    { "key": "token", "value": "" },
-    { "key": "otherToken", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "previousRefreshToken", "value": "" },
+    { "key": "otherAccessToken", "value": "" },
     { "key": "primaryEmail", "value": "" },
+    { "key": "bodyModeEmail", "value": "" },
     { "key": "otherEmail", "value": "" },
     { "key": "password", "value": "StrongPass123" },
     { "key": "currentUserId", "value": "" },
@@ -60,7 +63,7 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Register primary user",
+          "name": "Register primary user (cookie mode)",
           "event": [
             {
               "listen": "prerequest",
@@ -81,7 +84,11 @@
                   "pm.test('Created', () => pm.response.to.have.status(201));",
                   "if (pm.response.code === 201) {",
                   "  const body = pm.response.json();",
-                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.test('Returns accessToken without refreshToken in JSON', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body).to.not.have.property('refreshToken');",
+                  "  });",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
                   "  pm.collectionVariables.set('currentUserId', body.user.id);",
                   "}"
                 ]
@@ -98,7 +105,61 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/auth/register",
-            "description": "Створює основного користувача і зберігає token та currentUserId. Щоб зареєструвати нового ще раз, очисть primaryEmail у Variables колекції."
+            "description": "Стандартний cookie mode: створює основного користувача, записує refreshToken у HttpOnly cookie та зберігає accessToken і currentUserId. Щоб зареєструвати нового ще раз, очисть primaryEmail у Variables колекції."
+          }
+        },
+        {
+          "name": "Register user (body mode)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('bodyModeEmail')) {",
+                  "  pm.collectionVariables.set('bodyModeEmail', `student-body-${Date.now()}@example.com`);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.test('Returns accessToken and refreshToken in JSON', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "  const currentRefresh = pm.collectionVariables.get('refreshToken');",
+                  "  if (currentRefresh) {",
+                  "    pm.collectionVariables.set('previousRefreshToken', currentRefresh);",
+                  "  }",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "  pm.collectionVariables.set('currentUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Refresh-Token-Transport", "value": "body" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Body Mode Student\",\n  \"email\": \"{{bodyModeEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Body transport mode (X-Refresh-Token-Transport: body): повертає accessToken і refreshToken у JSON та зберігає їх у змінних колекції. Щоб зареєструвати нового ще раз, очисть bodyModeEmail."
           }
         },
         {
@@ -123,7 +184,7 @@
                   "pm.test('Created', () => pm.response.to.have.status(201));",
                   "if (pm.response.code === 201) {",
                   "  const body = pm.response.json();",
-                  "  pm.collectionVariables.set('otherToken', body.token);",
+                  "  pm.collectionVariables.set('otherAccessToken', body.accessToken);",
                   "  pm.collectionVariables.set('otherUserId', body.user.id);",
                   "}"
                 ]
@@ -144,7 +205,7 @@
           }
         },
         {
-          "name": "Login primary user",
+          "name": "Login primary user (cookie mode)",
           "event": [
             {
               "listen": "test",
@@ -154,7 +215,11 @@
                   "pm.test('OK', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "  const body = pm.response.json();",
-                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.test('Returns accessToken without refreshToken in JSON', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body).to.not.have.property('refreshToken');",
+                  "  });",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
                   "  pm.collectionVariables.set('currentUserId', body.user.id);",
                   "}"
                 ]
@@ -170,16 +235,213 @@
               "raw": "{\n  \"email\": \"{{primaryEmail}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": "{{baseUrl}}/api/auth/login"
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Стандартний cookie mode: відкриває нову сесію, записує refreshToken у HttpOnly cookie та оновлює accessToken."
+          }
+        },
+        {
+          "name": "Login primary user (body mode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.test('Returns accessToken and refreshToken in JSON', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "  const currentRefresh = pm.collectionVariables.get('refreshToken');",
+                  "  if (currentRefresh) {",
+                  "    pm.collectionVariables.set('previousRefreshToken', currentRefresh);",
+                  "  }",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "  pm.collectionVariables.set('currentUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Refresh-Token-Transport", "value": "body" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{primaryEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Body transport mode (X-Refresh-Token-Transport: body): відкриває нову сесію, повертає accessToken і refreshToken у JSON та зберігає їх у змінних колекції."
+          }
+        },
+        {
+          "name": "Refresh token (cookie mode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.test('Returns accessToken without refreshToken in JSON', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body).to.not.have.property('refreshToken');",
+                  "  });",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "description": "Стандартний cookie mode: використовує HttpOnly cookie refreshToken (попередньо виконай Register або Login у cookie mode), ротує cookie та оновлює accessToken."
+          }
+        },
+        {
+          "name": "Refresh token (body mode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  const previousRefresh = pm.collectionVariables.get('refreshToken');",
+                  "  pm.test('Rotates accessToken and refreshToken', () => {",
+                  "    pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.refreshToken).to.not.eql(previousRefresh);",
+                  "  });",
+                  "  pm.collectionVariables.set('previousRefreshToken', previousRefresh);",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Refresh-Token-Transport", "value": "body" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "description": "Body transport mode: ротує refreshToken, зберігає старий у previousRefreshToken, а нові значення — в accessToken і refreshToken."
+          }
+        },
+        {
+          "name": "Reuse old refresh token (body mode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized on reused refresh token', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Refresh-Token-Transport", "value": "body" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{previousRefreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "description": "Запусти після Refresh token (body mode). Повторне використання попереднього refresh token (previousRefreshToken) має повернути 401."
           }
         },
         {
           "name": "Logout primary user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('No Content', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('No Content', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/api/auth/logout",
-            "description": "Очікується 204. Після logout поточний token стає невалідним; виконай Login знову для наступних приватних запитів."
+            "description": "Очікується 204. Видаляє лише поточну сесію та очищає refresh cookie; інші пристрої користувача залишаються авторизованими."
+          }
+        },
+        {
+          "name": "Logout all sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('No Content', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout-all",
+            "description": "Очікується 204. Видаляє всі активні сесії користувача на всіх пристроях та очищає refresh cookie."
+          }
+        },
+        {
+          "name": "Logout all sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('No Content', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout-all",
+            "description": "Очікується 204. Видаляє всі активні сесії користувача на всіх пристроях та очищає refresh cookie."
           }
         }
       ]
@@ -430,7 +692,7 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }]
+              "bearer": [{ "key": "token", "value": "{{otherAccessToken}}", "type": "string" }]
             },
             "method": "GET",
             "header": [],
@@ -518,7 +780,7 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }]
+              "bearer": [{ "key": "token", "value": "{{otherAccessToken}}", "type": "string" }]
             },
             "method": "DELETE",
             "header": [],
