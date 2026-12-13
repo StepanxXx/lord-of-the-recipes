@@ -26,6 +26,7 @@ const ingredientsRouter = Router();
  *                     example: 640c2dd963a319ea671e3746
  *                   name:
  *                     type: string
+ *                     nullable: true
  *                     example: Potatoes
  *                   description:
  *                     type: string
@@ -33,6 +34,7 @@ const ingredientsRouter = Router();
  *                     example: A starchy root vegetable that is commonly used in cooking and is a good source of carbohydrates, fiber, and vitamins.
  *                   img:
  *                     type: string
+ *                     nullable: true
  *                     example: https://ftp.goit.study/img/so-yummy/ingredients/640c2dd963a319ea671e3746.png
  */
 ingredientsRouter.get('/', ctrlWrapper(getIngredients));

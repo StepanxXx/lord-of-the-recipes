@@ -3,6 +3,7 @@ import prisma from '../config/prisma.js';
 import HttpError from '../helpers/HttpError.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../helpers/uploadToCloudinary.js';
 import { countPagination, getSkip, PaginationQuery } from '../helpers/pagination.js';
+import { isPrismaError } from '../helpers/prismaErrors.js';
 
 export const getCurrentUser = async (req: Request, res: Response) => {
   if (!req.user) {
@@ -90,18 +91,22 @@ export const updateAvatar = async (req: Request, res: Response) => {
   }
 
   const newAvatar = await uploadToCloudinary(req.file.path, id);
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: { avatar: newAvatar },
+      select: { avatar: true },
+    });
 
-  const updatedUser = await prisma.user.update({
-    where: { id },
-    data: { avatar: newAvatar },
-    select: { avatar: true },
-  });
+    if (currentUser.avatar && currentUser.avatar !== newAvatar) {
+      await deleteFromCloudinary(currentUser.avatar);
+    }
 
-  if (currentUser.avatar || currentUser.avatar !== newAvatar) {
-    await deleteFromCloudinary(currentUser.avatar);
+    res.status(200).json({ avatar: updatedUser.avatar });
+  } catch (error) {
+    await deleteFromCloudinary(newAvatar);
+    throw error;
   }
-
-  res.status(200).json({ avatar: updatedUser.avatar });
 };
 
 export const getUserFollowers = async (req: Request, res: Response) => {
@@ -234,18 +239,18 @@ export const followUser = async (req: Request, res: Response) => {
     throw new HttpError(404, 'User not found');
   }
 
-  const existingFollow = await prisma.userFollower.findUnique({
-    where: { followerId_followingId: { followerId, followingId } },
-  });
-  if (existingFollow) {
-    throw new HttpError(409, 'Already following this user');
+  try {
+    await prisma.userFollower.create({
+      data: { followerId, followingId },
+    });
+  } catch (error) {
+    if (isPrismaError(error, 'P2002')) {
+      throw new HttpError(409, 'Already following this user');
+    }
+    throw error;
   }
 
-  await prisma.userFollower.create({
-    data: { followerId, followingId },
-  });
-
-  res.status(200).json({ message: 'Followed successfully' });
+  res.status(201).json({ message: 'Followed successfully' });
 };
 
 export const unfollowUser = async (req: Request, res: Response) => {
@@ -260,16 +265,12 @@ export const unfollowUser = async (req: Request, res: Response) => {
     throw new HttpError(400, 'You cannot unfollow yourself');
   }
 
-  const existingFollow = await prisma.userFollower.findUnique({
-    where: { followerId_followingId: { followerId, followingId } },
+  const { count } = await prisma.userFollower.deleteMany({
+    where: { followerId, followingId },
   });
-  if (!existingFollow) {
+  if (!count) {
     throw new HttpError(404, 'Follow relation not found');
   }
-
-  await prisma.userFollower.delete({
-    where: { followerId_followingId: { followerId, followingId } },
-  });
 
   res.status(204).end();
 };

@@ -116,6 +116,8 @@ const router = Router();
  *             properties:
  *               name:
  *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 50
  *                 example: John Doe
  *               email:
  *                 type: string
