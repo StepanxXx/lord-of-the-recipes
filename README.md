@@ -63,6 +63,21 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 | `npm test`          | Запускає інтеграційні та unit-тести |
 | `npm run format`    | Форматує файли через Prettier       |
 
+### Інтеграційні тести
+
+Тести навмисно не використовують `DATABASE_URL`. Створіть окрему базу, застосуйте до неї міграції та
+seed, а потім запускайте Vitest:
+
+```bash
+docker exec foodies-db createdb -U foodies foodies_test
+DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run prisma:deploy
+DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run db:seed
+npm test
+```
+
+Повторний `createdb` може повідомити, що база вже існує — це нормально. `npm test` відмовиться
+стартувати, якщо `TEST_DATABASE_URL` відсутній або назва бази не містить окремий сегмент `test`.
+
 ## Змінні оточення
 
 Локальні налаштування зберігаються в кореневому `.env`, який ігнорує Git. Перелік змінних є в
@@ -70,8 +85,9 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 - `DATABASE_URL` — рядок підключення до PostgreSQL. Для локальної бази він має відповідати
   `POSTGRES_USER`, `POSTGRES_PASSWORD` та `POSTGRES_DB`.
-- `TEST_DATABASE_URL` — необов'язковий окремий рядок підключення до тестової БД для `npm test`
-  (підставляється як `DATABASE_URL` через `vitest.config.ts`).
+- `TEST_DATABASE_URL` — обов'язковий окремий рядок підключення до тестової БД для `npm test`. Назва
+  бази повинна містити окремий сегмент `test` (наприклад, `foodies_test`); тестовий runner
+  відмовиться запускатися без цієї змінної або з URL звичайної dev/production бази.
 - `FRONTEND_URL` — адреса клієнта, якому дозволені запити до API через CORS.
 - `JWT_ACCESS_SECRET` — ключ підпису access-токенів.
 - `JWT_REFRESH_SECRET` — окремий ключ підпису refresh-токенів.
@@ -131,6 +147,9 @@ npm ci
 npm run lint
 npm run typecheck
 npm run build
+npm run prisma:deploy
+npm run db:seed
+npm test
 ```
 
 ## Робота з Git
