@@ -14,16 +14,25 @@ Pino, Helmet та GitHub Actions.
 
 ## Запуск локально
 
-Потрібні Node.js 22 (версія з `.nvmrc`) і запущений Docker із Docker Compose.
+Потрібні Node.js 22 (версія з `.nvmrc`) і Docker із Docker Compose. Для першого повного налаштування
+після клонування:
 
 ```bash
 git clone https://github.com/TetiCaceres/lord-of-the-recipes.git
 cd lord-of-the-recipes
 git checkout dev
+npm run dev:setup
+```
 
-npm run setup      # встановлює залежності й створює .env із шаблону
-npm run db:setup   # запускає PostgreSQL, застосовує міграції, наповнює даними
-npm run dev        # API на http://localhost:3000
+Команда `npm run dev:setup` встановлює залежності, створює `.env`, генерує локальні JWT secrets,
+запускає PostgreSQL, готує dev/test бази, виконує seed і тести, а потім запускає сервер у
+watch-режимі. Якщо Cloudinary credentials ще не заповнені, команда збереже підготовлений `.env`,
+покаже відсутні змінні та продовжить після повторного запуску.
+
+Для наступних щоденних запусків:
+
+```bash
+npm run dev
 ```
 
 - [Перевірка стану API](http://localhost:3000/api/health)
@@ -40,28 +49,45 @@ npm run dev        # API на http://localhost:3000
 
 PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
-| Команда                                    | Що робить                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| `npm run db:up`                            | Запускає PostgreSQL                                               |
-| `npm run db:down`                          | Зупиняє PostgreSQL                                                |
-| `npm run db:setup`                         | Запускає PostgreSQL, застосовує міграції та імпортує `data/*.csv` |
-| `npm run db:seed`                          | Імпортує початкові дані, пропускаючи дублікати                    |
-| `npm run db:reset`                         | Видаляє локальні дані PostgreSQL і запускає порожню базу          |
-| `npm run prisma:migrate -- --name <назва>` | Створює міграцію після зміни `prisma/schema.prisma`               |
+| Команда                                | Що робить                                                |
+| -------------------------------------- | -------------------------------------------------------- |
+| `npm run db:up`                        | Запускає PostgreSQL                                      |
+| `npm run db:down`                      | Зупиняє PostgreSQL                                       |
+| `npm run db:seed`                      | Імпортує початкові дані, пропускаючи дублікати           |
+| `npm run db:reset`                     | Видаляє локальні дані PostgreSQL і запускає порожню базу |
+| `npm run db:migrate -- --name <назва>` | Створює міграцію після зміни `prisma/schema.prisma`      |
+| `npm run db:deploy`                    | Застосовує наявні міграції без створення нової           |
+| `npm run db:studio`                    | Запускає Prisma Studio                                   |
 
 Версію Prisma не оновлюйте без обговорення з командою (зафіксовано 7.x).
 
 ## Корисні команди
 
-| Команда             | Що робить                           |
-| ------------------- | ----------------------------------- |
-| `npm run dev`       | Запускає API в режимі розробки      |
-| `npm run build`     | Генерує Prisma Client і збирає API  |
-| `npm start`         | Запускає зібраний API               |
-| `npm run lint`      | Перевіряє код через ESLint          |
-| `npm run typecheck` | Перевіряє типи TypeScript           |
-| `npm test`          | Запускає інтеграційні та unit-тести |
-| `npm run format`    | Форматує файли через Prettier       |
+| Команда             | Що робить                                         |
+| ------------------- | ------------------------------------------------- |
+| `npm run dev:setup` | Повністю готує dev/test середовища і запускає API |
+| `npm run dev`       | Запускає БД, застосовує міграції та запускає API  |
+| `npm run build`     | Генерує Prisma Client і збирає API                |
+| `npm start`         | Запускає зібраний API                             |
+| `npm run lint`      | Перевіряє код через ESLint                        |
+| `npm run typecheck` | Перевіряє типи TypeScript                         |
+| `npm test`          | Запускає інтеграційні та unit-тести               |
+| `npm run format`    | Форматує файли через Prettier                     |
+
+### Інтеграційні тести
+
+Тести навмисно не використовують `DATABASE_URL`. Створіть окрему базу, застосуйте до неї міграції та
+seed, а потім запускайте Vitest:
+
+```bash
+docker exec foodies-db createdb -U foodies foodies_test
+DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run db:deploy
+DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run db:seed
+npm test
+```
+
+Повторний `createdb` може повідомити, що база вже існує — це нормально. `npm test` відмовиться
+стартувати, якщо `TEST_DATABASE_URL` відсутній або назва бази не містить окремий сегмент `test`.
 
 ## Змінні оточення
 
@@ -70,8 +96,9 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 - `DATABASE_URL` — рядок підключення до PostgreSQL. Для локальної бази він має відповідати
   `POSTGRES_USER`, `POSTGRES_PASSWORD` та `POSTGRES_DB`.
-- `TEST_DATABASE_URL` — необов'язковий окремий рядок підключення до тестової БД для `npm test`
-  (підставляється як `DATABASE_URL` через `vitest.config.ts`).
+- `TEST_DATABASE_URL` — обов'язковий окремий рядок підключення до тестової БД для `npm test`. Назва
+  бази повинна містити окремий сегмент `test` (наприклад, `foodies_test`); тестовий runner
+  відмовиться запускатися без цієї змінної або з URL звичайної dev/production бази.
 - `FRONTEND_URL` — адреса клієнта, якому дозволені запити до API через CORS.
 - `JWT_ACCESS_SECRET` — ключ підпису access-токенів.
 - `JWT_REFRESH_SECRET` — окремий ключ підпису refresh-токенів.
@@ -131,6 +158,9 @@ npm ci
 npm run lint
 npm run typecheck
 npm run build
+npm run db:deploy
+npm run db:seed
+npm test
 ```
 
 ## Робота з Git

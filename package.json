@@ -9,26 +9,25 @@
     "node": ">=22"
   },
   "scripts": {
-    "setup": "npm install && node scripts/setup.js",
-    "dev": "tsx watch src/server.ts",
-    "start": "prisma migrate deploy && node dist/server.js",
-    "db:up": "docker compose --env-file .env up -d --wait",
-    "db:down": "docker compose down",
-    "db:reset": "docker compose down -v && npm run db:up",
-    "lint": "eslint src tests prisma.config.ts eslint.config.js vitest.config.ts",
+    "dev:setup": "npm install && node scripts/bootstrap-dev.js",
+    "dev": "npm run db:up && npm run db:deploy && npm run dev:server",
+    "dev:server": "tsx watch src/server.ts",
+    "start": "npm run db:deploy && node dist/server.js",
     "build": "prisma generate && tsc",
+    "lint": "eslint src tests scripts/bootstrap-dev.js prisma.config.ts eslint.config.js vitest.config.ts",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "prepare": "husky",
-    "postinstall": "prisma generate",
-    "typecheck": "tsc --noEmit",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio",
-    "prisma:generate": "prisma generate",
-    "prisma:deploy": "prisma migrate deploy",
+    "db:up": "docker compose --env-file .env up -d --wait",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && npm run db:up",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx src/scripts/seed.ts",
-    "db:setup": "npm run db:up && npm run prisma:deploy && npm run db:seed"
+    "db:studio": "prisma studio",
+    "prepare": "husky",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -76,5 +75,13 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    },
+    "swagger-jsdoc": {
+      "glob": "15.0.3"
+    }
   }
 }
