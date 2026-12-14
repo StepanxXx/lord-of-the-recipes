@@ -174,3 +174,8 @@
   migrations, Swagger та всіма тестами, після чого audit показав 0 vulnerabilities. Зовнішні
   критерії deployment URL, cleanup remote feature-гілок, frontend/PageSpeed та mentor review
   лишаються командними діями поза локальним backend-аудитом. Крок 15 завершено.
+- 14.12.2026 — автоматизовано локальне розгортання для розробки. `npm run dev:bootstrap`
+  встановлює залежності, створює `.env`, генерує відсутні JWT secrets і test DB URL, перевіряє
+  локальність БД, запускає Docker, готує й наповнює dev/test бази, виконує 14 тестів і запускає
+  watch-сервер. `npm run dev:start` залишено як коротку команду для щоденної роботи. Повний
+  bootstrap повторно пройшов на наявних базах без дублювання seed-даних.

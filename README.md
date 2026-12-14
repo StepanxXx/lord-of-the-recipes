@@ -16,6 +16,8 @@ Pino, Helmet та GitHub Actions.
 
 Потрібні Node.js 22 (версія з `.nvmrc`) і запущений Docker із Docker Compose.
 
+Мінімальний ручний запуск лише dev-середовища, без створення test-бази та запуску тестів:
+
 ```bash
 git clone https://github.com/TetiCaceres/lord-of-the-recipes.git
 cd lord-of-the-recipes
@@ -24,6 +26,23 @@ git checkout dev
 npm run setup      # встановлює залежності й створює .env із шаблону
 npm run db:setup   # запускає PostgreSQL, застосовує міграції, наповнює даними
 npm run dev        # API на http://localhost:3000
+```
+
+Для повного першого налаштування, включно з test-базою, її міграціями, seed і перевіркою тестами:
+
+```bash
+npm run dev:bootstrap
+```
+
+Команда встановлює залежності, створює `.env`, генерує локальні JWT secrets, запускає PostgreSQL,
+готує dev/test бази, виконує seed і тести, а потім запускає сервер у watch-режимі. Якщо Cloudinary
+credentials ще не заповнені, команда збереже підготовлений `.env`, покаже відсутні змінні та
+продовжить після повторного запуску.
+
+Для наступних щоденних запусків достатньо:
+
+```bash
+npm run dev:start
 ```
 
 - [Перевірка стану API](http://localhost:3000/api/health)
@@ -53,15 +72,17 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
 ## Корисні команди
 
-| Команда             | Що робить                           |
-| ------------------- | ----------------------------------- |
-| `npm run dev`       | Запускає API в режимі розробки      |
-| `npm run build`     | Генерує Prisma Client і збирає API  |
-| `npm start`         | Запускає зібраний API               |
-| `npm run lint`      | Перевіряє код через ESLint          |
-| `npm run typecheck` | Перевіряє типи TypeScript           |
-| `npm test`          | Запускає інтеграційні та unit-тести |
-| `npm run format`    | Форматує файли через Prettier       |
+| Команда                 | Що робить                                         |
+| ----------------------- | ------------------------------------------------- |
+| `npm run dev`           | Запускає API в режимі розробки                    |
+| `npm run dev:bootstrap` | Повністю готує dev/test середовища і запускає API |
+| `npm run dev:start`     | Запускає БД, нові міграції та API                 |
+| `npm run build`         | Генерує Prisma Client і збирає API                |
+| `npm start`             | Запускає зібраний API                             |
+| `npm run lint`          | Перевіряє код через ESLint                        |
+| `npm run typecheck`     | Перевіряє типи TypeScript                         |
+| `npm test`              | Запускає інтеграційні та unit-тести               |
+| `npm run format`        | Форматує файли через Prettier                     |
 
 ### Інтеграційні тести
 
