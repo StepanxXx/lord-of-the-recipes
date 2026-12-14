@@ -1,11 +1,8 @@
-import Joi from 'joi';
+import { z } from 'zod';
 
-export const userIdParamSchema = Joi.object({
-  id: Joi.string()
+export const userIdParamSchema = z.strictObject({
+  id: z
+    .string()
     .trim()
-    .pattern(/^[a-z0-9]{20,32}$/)
-    .required()
-    .messages({
-      'string.pattern.base': 'Invalid user ID format',
-    }),
+    .regex(/^[a-z0-9]{20,32}$/, 'is not a valid user ID'),
 });

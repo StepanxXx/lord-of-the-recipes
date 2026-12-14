@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import Joi from 'joi';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
 
 import prisma from '../config/prisma.js';
 import {
@@ -19,13 +19,13 @@ export interface AuthTokenPayload extends jwt.JwtPayload {
   jti: string;
 }
 
-const authTokenPayloadSchema = Joi.object<AuthTokenPayload>({
-  sub: Joi.string().trim().required(),
-  sid: Joi.string().trim().required(),
-  type: Joi.string().valid('access', 'refresh').required(),
-  jti: Joi.string().trim().required(),
-  iat: Joi.number().integer().required(),
-  exp: Joi.number().integer().required(),
+const authTokenPayloadSchema = z.strictObject({
+  sub: z.string().trim().min(1),
+  sid: z.string().trim().min(1),
+  type: z.enum(['access', 'refresh']),
+  jti: z.string().trim().min(1),
+  iat: z.number().int(),
+  exp: z.number().int(),
 });
 
 const ensureEnvVariableExists = (variableName: string): string => {
@@ -86,13 +86,13 @@ const verifySessionToken = (
 
   try {
     const payload = jwt.verify(token, secret);
-    const { error, value } = authTokenPayloadSchema.validate(payload, { convert: false });
+    const result = authTokenPayloadSchema.safeParse(payload);
 
-    if (error || value.type !== expectedType) {
+    if (!result.success || result.data.type !== expectedType) {
       throw new Error('Invalid token payload');
     }
 
-    return value;
+    return result.data;
   } catch {
     throw new HttpError(401, `Invalid or expired ${expectedType} token`);
   }

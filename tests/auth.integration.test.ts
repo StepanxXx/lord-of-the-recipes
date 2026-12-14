@@ -73,9 +73,12 @@ describe('Auth lifecycle, security headers, and CORS', () => {
   it('validates register input and rejects duplicate email with 409', async () => {
     const invalid = await request(app)
       .post('/api/auth/register')
-      .send({ name: 'A', email: 'bad-email', password: '123' });
+      .send({ name: 'A', email: 'bad-email', password: '123', role: 'admin' });
 
     expect(invalid.status).toBe(400);
+    expect(invalid.body).toEqual({ message: expect.any(String) });
+    expect(invalid.body.message).toContain('"email" must be a valid email');
+    expect(invalid.body.message).toContain('"role" is not allowed');
 
     const email = makeEmail('dup');
     const first = await request(app)

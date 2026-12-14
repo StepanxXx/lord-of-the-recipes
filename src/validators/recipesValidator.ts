@@ -1,16 +1,13 @@
-import Joi from 'joi';
-import { paginationKeys, type PaginationQuery } from '../helpers/pagination.js';
+import { z } from 'zod';
+import { paginationKeys } from '../helpers/pagination.js';
 
-export interface RecipesQuery extends PaginationQuery {
-  category?: string;
-  ingredient?: string;
-  area?: string;
-  owner?: string;
-}
+const queryIdFilter = z
+  .string()
+  .trim()
+  .transform(value => value || undefined)
+  .optional();
 
-const queryIdFilter = Joi.string().trim().empty('');
-
-export const recipesQuerySchema = Joi.object<RecipesQuery, true>({
+export const recipesQuerySchema = z.strictObject({
   ...paginationKeys,
   category: queryIdFilter,
   ingredient: queryIdFilter,
@@ -18,47 +15,41 @@ export const recipesQuerySchema = Joi.object<RecipesQuery, true>({
   owner: queryIdFilter,
 });
 
-export interface RecipeIngredientInput {
-  id: string;
-  measure: string;
-}
+export type RecipesQuery = z.infer<typeof recipesQuerySchema>;
 
-const recipeIngredientSchema = Joi.object<RecipeIngredientInput, true>({
-  id: Joi.string().trim().required(),
-  measure: Joi.string().trim().max(100).required(),
+const recipeIngredientSchema = z.strictObject({
+  id: z.string().trim().min(1),
+  measure: z.string().trim().min(1).max(100),
 });
 
-export interface CreateRecipeBody {
-  title: string;
-  description: string;
-  instructions: string;
-  time: number;
-  category: string;
-  area: string;
-  ingredients: RecipeIngredientInput[];
-}
+export type RecipeIngredientInput = z.infer<typeof recipeIngredientSchema>;
 
-const JoiJson: Joi.Root = Joi.extend({
-  type: 'array',
-  base: Joi.array(),
-  coerce: {
-    from: 'string',
-    method(value: string) {
-      try {
-        return { value: JSON.parse(value) };
-      } catch {
-        return { value };
-      }
-    },
-  },
+// Multipart form fields arrive as strings, so ingredients come in as a JSON-encoded array.
+const parseJsonString = (value: unknown) => {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+export const createRecipeSchema = z.strictObject({
+  title: z.string().trim().min(1).max(255),
+  description: z.string().trim().min(1).max(200),
+  instructions: z.string().trim().min(1).max(1000),
+  time: z.coerce.number().int().min(1),
+  category: z.string().trim().min(1),
+  area: z.string().trim().min(1),
+  ingredients: z.preprocess(
+    parseJsonString,
+    z
+      .array(recipeIngredientSchema)
+      .min(1)
+      .refine(items => new Set(items.map(item => item.id)).size === items.length, {
+        error: 'must not contain duplicate ingredient ids',
+      }),
+  ),
 });
 
-export const createRecipeSchema = Joi.object<CreateRecipeBody, true>({
-  title: Joi.string().trim().max(255).required(),
-  description: Joi.string().trim().max(200).required(),
-  instructions: Joi.string().trim().max(1000).required(),
-  time: Joi.number().integer().min(1).required(),
-  category: Joi.string().trim().required(),
-  area: Joi.string().trim().required(),
-  ingredients: JoiJson.array().items(recipeIngredientSchema).min(1).unique('id').required(),
-});
+export type CreateRecipeBody = z.infer<typeof createRecipeSchema>;

@@ -1,19 +1,16 @@
-import Joi from 'joi';
+import { z } from 'zod';
 
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 100;
 
-export interface PaginationQuery {
-  page: number;
-  limit: number;
-}
-
 export const paginationKeys = {
-  page: Joi.number().integer().min(1).default(1),
-  limit: Joi.number().integer().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
 };
 
-export const paginationSchema = Joi.object<PaginationQuery, true>(paginationKeys);
+export const paginationSchema = z.strictObject(paginationKeys);
+
+export type PaginationQuery = z.infer<typeof paginationSchema>;
 
 export function getSkip({ page, limit }: PaginationQuery): number {
   return (page - 1) * limit;
