@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import HttpError from '../helpers/HttpError.js';
 
 type AppError = Error & { status?: number };
 
@@ -20,7 +21,7 @@ export default function errorHandler(
     );
   }
 
-  const message = status >= 500 ? 'Internal Server Error' : err.message;
+  const message = status < 500 || err instanceof HttpError ? err.message : 'Internal Server Error';
 
   res.status(status).json({ message });
 }

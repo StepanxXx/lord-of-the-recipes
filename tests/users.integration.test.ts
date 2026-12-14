@@ -151,6 +151,7 @@ describe('Users endpoints lifecycle', () => {
       .attach('avatar', VALID_PNG, { filename: 'avatar.png', contentType: 'image/png' });
 
     expect(res.status).toBe(502);
+    expect(res.body.message).toBe('Image upload failed');
     expect(deleteFromCloudinary).not.toHaveBeenCalled();
     const stored = await prisma.user.findUnique({
       where: { id: user.user.id },
@@ -158,6 +159,19 @@ describe('Users endpoints lifecycle', () => {
     });
     expect(stored?.avatar).toBeNull();
     expect(countTempFiles()).toBe(tempBefore);
+  });
+
+  it('masks the message of an unexpected error as Internal Server Error', async () => {
+    const user = await registerUser('Avatar Crash', 'avatar-crash');
+    vi.mocked(uploadToCloudinary).mockRejectedValueOnce(new Error('upstream detail'));
+
+    const res = await request(app)
+      .patch('/api/users/avatars')
+      .set('Authorization', `Bearer ${user.token}`)
+      .attach('avatar', VALID_PNG, { filename: 'avatar.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal Server Error' });
   });
 
   it('handles follow, duplicate follow, followers/following pagination, and unfollow', async () => {
