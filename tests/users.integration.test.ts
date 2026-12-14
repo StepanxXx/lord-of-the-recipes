@@ -19,6 +19,7 @@ vi.mock('../src/helpers/uploadToCloudinary.js', () => ({
 
 import app from '../src/app.js';
 import prisma from '../src/config/prisma.js';
+import HttpError from '../src/helpers/HttpError.js';
 import { deleteFromCloudinary, uploadToCloudinary } from '../src/helpers/uploadToCloudinary.js';
 
 const TEST_PASSWORD = 'StrongPass123';
@@ -136,6 +137,26 @@ describe('Users endpoints lifecycle', () => {
     expect(secondUpload.status).toBe(200);
     expect(secondUpload.body).toEqual({ avatar: secondUrl });
     expect(deleteFromCloudinary).toHaveBeenCalledWith(firstUrl);
+    expect(countTempFiles()).toBe(tempBefore);
+  });
+
+  it('returns 502 and keeps the current avatar when the image upload fails', async () => {
+    const tempBefore = countTempFiles();
+    const user = await registerUser('Avatar Failure', 'avatar-fail');
+    vi.mocked(uploadToCloudinary).mockRejectedValueOnce(new HttpError(502, 'Image upload failed'));
+
+    const res = await request(app)
+      .patch('/api/users/avatars')
+      .set('Authorization', `Bearer ${user.token}`)
+      .attach('avatar', VALID_PNG, { filename: 'avatar.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(502);
+    expect(deleteFromCloudinary).not.toHaveBeenCalled();
+    const stored = await prisma.user.findUnique({
+      where: { id: user.user.id },
+      select: { avatar: true },
+    });
+    expect(stored?.avatar).toBeNull();
     expect(countTempFiles()).toBe(tempBefore);
   });
 
