@@ -38,6 +38,8 @@ npm run dev
 - [Перевірка стану API](http://localhost:3000/api/health)
 - [Документація Swagger](http://localhost:3000/api/docs)
 - [Postman Collection](postman/foodies-api.postman_collection.json)
+- [Production API](https://lord-of-the-recipes.onrender.com/api/health)
+- [Production Swagger](https://lord-of-the-recipes.onrender.com/api/docs/)
 
 ## Структура
 
@@ -136,6 +138,12 @@ server-клієнт може явно надіслати `X-Refresh-Token-Transp
 Точні request/response schemas і статуси доступні у Swagger.
 
 ## Production і деплой
+
+Backend розгорнуто на Render:
+[lord-of-the-recipes.onrender.com](https://lord-of-the-recipes.onrender.com/api/health). Production
+Swagger: [API documentation](https://lord-of-the-recipes.onrender.com/api/docs/). Поки frontend не
+задеплоєно, production `FRONTEND_URL` містить Render self-origin. Після публікації frontend додайте
+його origin другим значенням через кому, без path і `/` наприкінці.
 
 Рекомендована конфігурація для Render або іншої платформи з reverse proxy:
 
