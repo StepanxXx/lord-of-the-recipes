@@ -14,35 +14,25 @@ Pino, Helmet та GitHub Actions.
 
 ## Запуск локально
 
-Потрібні Node.js 22 (версія з `.nvmrc`) і запущений Docker із Docker Compose.
-
-Мінімальний ручний запуск лише dev-середовища, без створення test-бази та запуску тестів:
+Потрібні Node.js 22 (версія з `.nvmrc`) і Docker із Docker Compose. Для першого повного налаштування
+після клонування:
 
 ```bash
 git clone https://github.com/TetiCaceres/lord-of-the-recipes.git
 cd lord-of-the-recipes
 git checkout dev
-
-npm run setup      # встановлює залежності й створює .env із шаблону
-npm run db:setup   # запускає PostgreSQL, застосовує міграції, наповнює даними
-npm run dev        # API на http://localhost:3000
+npm run dev:setup
 ```
 
-Для повного першого налаштування, включно з test-базою, її міграціями, seed і перевіркою тестами:
+Команда `npm run dev:setup` встановлює залежності, створює `.env`, генерує локальні JWT secrets,
+запускає PostgreSQL, готує dev/test бази, виконує seed і тести, а потім запускає сервер у
+watch-режимі. Якщо Cloudinary credentials ще не заповнені, команда збереже підготовлений `.env`,
+покаже відсутні змінні та продовжить після повторного запуску.
+
+Для наступних щоденних запусків:
 
 ```bash
-npm run dev:bootstrap
-```
-
-Команда встановлює залежності, створює `.env`, генерує локальні JWT secrets, запускає PostgreSQL,
-готує dev/test бази, виконує seed і тести, а потім запускає сервер у watch-режимі. Якщо Cloudinary
-credentials ще не заповнені, команда збереже підготовлений `.env`, покаже відсутні змінні та
-продовжить після повторного запуску.
-
-Для наступних щоденних запусків достатньо:
-
-```bash
-npm run dev:start
+npm run dev
 ```
 
 - [Перевірка стану API](http://localhost:3000/api/health)
@@ -59,30 +49,30 @@ npm run dev:start
 
 PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 
-| Команда                                    | Що робить                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| `npm run db:up`                            | Запускає PostgreSQL                                               |
-| `npm run db:down`                          | Зупиняє PostgreSQL                                                |
-| `npm run db:setup`                         | Запускає PostgreSQL, застосовує міграції та імпортує `data/*.csv` |
-| `npm run db:seed`                          | Імпортує початкові дані, пропускаючи дублікати                    |
-| `npm run db:reset`                         | Видаляє локальні дані PostgreSQL і запускає порожню базу          |
-| `npm run prisma:migrate -- --name <назва>` | Створює міграцію після зміни `prisma/schema.prisma`               |
+| Команда                                | Що робить                                                |
+| -------------------------------------- | -------------------------------------------------------- |
+| `npm run db:up`                        | Запускає PostgreSQL                                      |
+| `npm run db:down`                      | Зупиняє PostgreSQL                                       |
+| `npm run db:seed`                      | Імпортує початкові дані, пропускаючи дублікати           |
+| `npm run db:reset`                     | Видаляє локальні дані PostgreSQL і запускає порожню базу |
+| `npm run db:migrate -- --name <назва>` | Створює міграцію після зміни `prisma/schema.prisma`      |
+| `npm run db:deploy`                    | Застосовує наявні міграції без створення нової           |
+| `npm run db:studio`                    | Запускає Prisma Studio                                   |
 
 Версію Prisma не оновлюйте без обговорення з командою (зафіксовано 7.x).
 
 ## Корисні команди
 
-| Команда                 | Що робить                                         |
-| ----------------------- | ------------------------------------------------- |
-| `npm run dev`           | Запускає API в режимі розробки                    |
-| `npm run dev:bootstrap` | Повністю готує dev/test середовища і запускає API |
-| `npm run dev:start`     | Запускає БД, нові міграції та API                 |
-| `npm run build`         | Генерує Prisma Client і збирає API                |
-| `npm start`             | Запускає зібраний API                             |
-| `npm run lint`          | Перевіряє код через ESLint                        |
-| `npm run typecheck`     | Перевіряє типи TypeScript                         |
-| `npm test`              | Запускає інтеграційні та unit-тести               |
-| `npm run format`        | Форматує файли через Prettier                     |
+| Команда             | Що робить                                         |
+| ------------------- | ------------------------------------------------- |
+| `npm run dev:setup` | Повністю готує dev/test середовища і запускає API |
+| `npm run dev`       | Запускає БД, застосовує міграції та запускає API  |
+| `npm run build`     | Генерує Prisma Client і збирає API                |
+| `npm start`         | Запускає зібраний API                             |
+| `npm run lint`      | Перевіряє код через ESLint                        |
+| `npm run typecheck` | Перевіряє типи TypeScript                         |
+| `npm test`          | Запускає інтеграційні та unit-тести               |
+| `npm run format`    | Форматує файли через Prettier                     |
 
 ### Інтеграційні тести
 
@@ -91,7 +81,7 @@ seed, а потім запускайте Vitest:
 
 ```bash
 docker exec foodies-db createdb -U foodies foodies_test
-DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run prisma:deploy
+DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run db:deploy
 DATABASE_URL=postgresql://foodies:foodies_dev@localhost:5433/foodies_test npm run db:seed
 npm test
 ```
@@ -168,7 +158,7 @@ npm ci
 npm run lint
 npm run typecheck
 npm run build
-npm run prisma:deploy
+npm run db:deploy
 npm run db:seed
 npm test
 ```

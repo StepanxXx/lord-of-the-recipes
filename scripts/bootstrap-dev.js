@@ -163,21 +163,21 @@ const bootstrap = async () => {
   }
 
   await runNpmScript('db:up', configuration);
-  await runNpmScript('prisma:deploy', {
+  await runNpmScript('db:deploy', {
     ...configuration,
     DATABASE_URL: development.url.toString(),
   });
   await runNpmScript('db:seed', { ...configuration, DATABASE_URL: development.url.toString() });
 
   await createTestDatabase(development.url, test.databaseName);
-  await runNpmScript('prisma:deploy', { ...configuration, DATABASE_URL: test.url.toString() });
+  await runNpmScript('db:deploy', { ...configuration, DATABASE_URL: test.url.toString() });
   await runNpmScript('db:seed', { ...configuration, DATABASE_URL: test.url.toString() });
   await runNpmScript('test', configuration);
 
   writeLine('✓ development and test environments are ready');
 
   if (shouldStartServer) {
-    await runNpmScript('dev', configuration);
+    await runNpmScript('dev:server', configuration);
   }
 };
 
