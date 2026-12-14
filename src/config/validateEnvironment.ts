@@ -1,40 +1,37 @@
-import Joi from 'joi';
+import { z } from 'zod';
 
-const optionalPositiveInteger = Joi.number().integer().positive().optional().allow('');
+const optionalPositiveInteger = z
+  .union([z.literal(''), z.coerce.number().int().positive()])
+  .optional();
+const requiredText = z.string().trim().min(1);
 
-const environmentSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
-  PORT: Joi.number().port().default(3000),
-  LOG_LEVEL: Joi.string()
-    .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
-    .optional()
-    .allow(''),
-  FRONTEND_URL: Joi.string().trim().min(1).required(),
-  DATABASE_URL: Joi.string()
-    .uri({ scheme: ['postgresql', 'postgres'] })
-    .required(),
-  JWT_ACCESS_SECRET: Joi.string().min(32).required(),
-  JWT_REFRESH_SECRET: Joi.string().min(32).required(),
+const environmentSchema = z.looseObject({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  LOG_LEVEL: z
+    .union([z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']), z.literal('')])
+    .optional(),
+  FRONTEND_URL: requiredText,
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
   RATE_LIMIT_WINDOW_MS: optionalPositiveInteger,
   AUTH_RATE_LIMIT_MAX: optionalPositiveInteger,
   REFRESH_RATE_LIMIT_MAX: optionalPositiveInteger,
-  CLOUDINARY_CLOUD_NAME: Joi.string().trim().min(1).required(),
-  CLOUDINARY_API_KEY: Joi.string().trim().min(1).required(),
-  CLOUDINARY_API_SECRET: Joi.string().trim().min(1).required(),
-}).unknown(true);
+  CLOUDINARY_CLOUD_NAME: requiredText,
+  CLOUDINARY_API_KEY: requiredText,
+  CLOUDINARY_API_SECRET: requiredText,
+});
 
 export default function validateEnvironment(): void {
-  const { error, value } = environmentSchema.validate(process.env, {
-    abortEarly: false,
-    convert: true,
-  });
+  const result = environmentSchema.safeParse(process.env);
 
-  if (error) {
-    const fields = error.details.map(detail => detail.path.join('.')).join(', ');
+  if (!result.success) {
+    const fields = [...new Set(result.error.issues.map(issue => issue.path.join('.')))].join(', ');
     throw new Error(`Invalid environment configuration: ${fields}`);
   }
 
-  if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
+  if (result.data.JWT_ACCESS_SECRET === result.data.JWT_REFRESH_SECRET) {
     throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different');
   }
 }

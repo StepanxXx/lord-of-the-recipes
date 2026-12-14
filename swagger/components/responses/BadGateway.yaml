@@ -1,0 +1,7 @@
+description: The image hosting service (Cloudinary) failed to store the uploaded image.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    example:
+      message: Image upload failed

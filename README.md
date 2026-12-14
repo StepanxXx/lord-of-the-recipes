@@ -45,6 +45,7 @@ npm run dev
 
 - `src/` — сервер Express, маршрути та логіка API.
 - `prisma/` — схема та міграції PostgreSQL.
+- `docs/`, `swagger/` — OpenAPI-специфікація (YAML) і зібраний `docs/swagger.json`.
 - `data/` — CSV-файли для початкового наповнення бази.
 
 ## База даних
@@ -75,6 +76,18 @@ PostgreSQL у Docker (порт 5433), доступ через Prisma ORM.
 | `npm run typecheck` | Перевіряє типи TypeScript                         |
 | `npm test`          | Запускає інтеграційні та unit-тести               |
 | `npm run format`    | Форматує файли через Prettier                     |
+
+### Документація API
+
+OpenAPI-специфікацію пишемо вручну в YAML: `docs/openapi.yaml` (корінь) і `swagger/` (шляхи, схеми,
+відповіді). Сервер віддає на `/api/docs` зібраний `docs/swagger.json`, тому після зміни YAML
+запустіть `npm run build-docs` і закомітьте оновлений `docs/swagger.json`.
+
+| Команда                | Що робить                                                      |
+| ---------------------- | -------------------------------------------------------------- |
+| `npm run build-docs`   | Збирає YAML у `docs/swagger.json` через Redocly                |
+| `npm run preview-docs` | Відкриває локальний перегляд документації (Redoc) з hot reload |
+| `npx redocly lint`     | Перевіряє специфікацію за правилами з `redocly.yaml`           |
 
 ### Інтеграційні тести
 

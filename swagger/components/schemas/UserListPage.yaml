@@ -1,0 +1,11 @@
+type: object
+required:
+  - data
+  - pagination
+properties:
+  data:
+    type: array
+    items:
+      $ref: ./UserListItem.yaml
+  pagination:
+    $ref: ./Pagination.yaml

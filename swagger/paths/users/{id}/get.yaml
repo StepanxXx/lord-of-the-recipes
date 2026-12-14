@@ -1,0 +1,30 @@
+tags:
+  - Users
+summary: Get user profile details by ID
+operationId: getUserById
+description:
+  Public profile of any user with recipe and follower counters. Requires a logged-in user.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: User id
+    schema:
+      type: string
+      pattern: ^[a-z0-9]{20,32}$
+    example: clx0example0000000000002
+responses:
+  '200':
+    description: User profile with recipes and followers counters
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/UserProfile.yaml
+  '400':
+    $ref: ../../../components/responses/BadRequest.yaml
+  '401':
+    $ref: ../../../components/responses/Unauthorized.yaml
+  '404':
+    $ref: ../../../components/responses/NotFound.yaml

@@ -1,0 +1,22 @@
+tags:
+  - Recipes
+summary: Get recipe details
+operationId: getRecipeById
+description: Recipe with category, area, author and ingredients with measures and images.
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: Recipe id
+    schema:
+      type: string
+    example: clx0example0000000000001
+responses:
+  '200':
+    description: Recipe details
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/RecipeDetails.yaml
+  '404':
+    $ref: ../../../components/responses/NotFound.yaml

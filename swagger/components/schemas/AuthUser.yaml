@@ -1,0 +1,27 @@
+type: object
+required:
+  - id
+  - name
+  - email
+  - avatar
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000001
+  name:
+    type: string
+    examples:
+      - Jane Doe
+  email:
+    type: string
+    format: email
+    examples:
+      - user@example.com
+  avatar:
+    type:
+      - string
+      - 'null'
+    description: Avatar image URL, null until one is uploaded
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg

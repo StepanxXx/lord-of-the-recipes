@@ -1,0 +1,28 @@
+tags:
+  - Recipes
+summary: Remove a recipe from favorites
+operationId: removeRecipeFromFavorites
+description: Removes the recipe from the favorites of the logged-in user.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: Recipe id
+    schema:
+      type: string
+    example: clx0example0000000000001
+responses:
+  '204':
+    description: Recipe removed from favorites
+  '401':
+    $ref: ../../../../components/responses/Unauthorized.yaml
+  '404':
+    description: Recipe is not in favorites. Also returned when the recipe does not exist.
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: Recipe is not in favorites

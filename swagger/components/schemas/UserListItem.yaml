@@ -1,0 +1,33 @@
+type: object
+required:
+  - id
+  - name
+  - avatar
+  - recipesCount
+  - recipes
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000002
+  name:
+    type: string
+    examples:
+      - Test User
+  avatar:
+    type:
+      - string
+      - 'null'
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg
+  recipesCount:
+    type: integer
+    minimum: 0
+    examples:
+      - 3
+  recipes:
+    type: array
+    maxItems: 4
+    description: Up to 4 most recent recipes of the user
+    items:
+      $ref: ./UserRecipePreview.yaml

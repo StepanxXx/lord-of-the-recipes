@@ -1,0 +1,37 @@
+tags:
+  - Users
+summary: Get paginated list of users the current user follows
+operationId: listFollowing
+description:
+  Most recently followed users come first. Unknown query parameters are rejected with 400.
+security:
+  - bearerAuth: []
+parameters:
+  - name: page
+    in: query
+    required: false
+    description: Page number, starting from 1
+    schema:
+      type: integer
+      minimum: 1
+      default: 1
+  - name: limit
+    in: query
+    required: false
+    description: Items per page
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 12
+responses:
+  '200':
+    description: Paginated list of following users
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/UserListPage.yaml
+  '400':
+    $ref: ../../../components/responses/BadRequest.yaml
+  '401':
+    $ref: ../../../components/responses/Unauthorized.yaml

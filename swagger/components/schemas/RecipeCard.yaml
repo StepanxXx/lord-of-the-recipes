@@ -1,0 +1,30 @@
+type: object
+required:
+  - id
+  - title
+  - description
+  - thumb
+  - owner
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000001
+  title:
+    type: string
+    examples:
+      - Battenberg Cake
+  description:
+    type:
+      - string
+      - 'null'
+    examples:
+      - A classic British cake made with almond sponge cake and covered with marzipan.
+  thumb:
+    type:
+      - string
+      - 'null'
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/recipes/recipe_example.jpg
+  owner:
+    $ref: ./RecipeOwner.yaml

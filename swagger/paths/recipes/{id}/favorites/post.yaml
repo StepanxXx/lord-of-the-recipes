@@ -1,0 +1,34 @@
+tags:
+  - Recipes
+summary: Add a recipe to favorites
+operationId: addRecipeToFavorites
+description: Adds the recipe to the favorites of the logged-in user.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: Recipe id
+    schema:
+      type: string
+    example: clx0example0000000000001
+responses:
+  '201':
+    description: Recipe added to favorites
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/FavoriteResponse.yaml
+  '401':
+    $ref: ../../../../components/responses/Unauthorized.yaml
+  '404':
+    $ref: ../../../../components/responses/NotFound.yaml
+  '409':
+    description: Recipe is already in favorites
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: Recipe is already in favorites

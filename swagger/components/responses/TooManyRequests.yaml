@@ -1,0 +1,8 @@
+description:
+  Rate limit for this endpoint exceeded. The limit is counted per client for a 15 minute window.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    example:
+      message: Too many requests

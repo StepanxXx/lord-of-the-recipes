@@ -1,0 +1,2396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Foodies API",
+    "version": "1.0.0",
+    "license": {
+      "name": "ISC",
+      "identifier": "ISC"
+    },
+    "description": "Foodies backend API. Errors are always `{ \"message\": string }`. A request whose `Origin` header is not on the server allow-list is rejected with 403 `Origin not allowed`."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "User authentication and session management. Cookie mode is the default transport: refresh tokens are stored in an HttpOnly `refreshToken` cookie scoped to `/api/auth`, and JSON responses include only `accessToken`. Clients that cannot use cookies may opt into body transport by sending the header `X-Refresh-Token-Transport: body`, in which case `refreshToken` is returned in JSON responses and accepted in the `/auth/refresh` request body."
+    },
+    {
+      "name": "Recipes",
+      "description": "Recipes catalog, popular recipes, own recipes and favorites"
+    },
+    {
+      "name": "Users",
+      "description": "User profiles, avatar uploads, and follower management"
+    },
+    {
+      "name": "Categories",
+      "description": "Recipe categories"
+    },
+    {
+      "name": "Areas",
+      "description": "Recipe areas (cuisines)"
+    },
+    {
+      "name": "Ingredients",
+      "description": "Ingredients catalog"
+    },
+    {
+      "name": "Testimonials",
+      "description": "User testimonials"
+    },
+    {
+      "name": "Health",
+      "description": "Service health check"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Server health check",
+        "operationId": "getHealth",
+        "description": "Returns `{ status: \"ok\" }` while the server is running. Does not check the database.",
+        "responses": {
+          "200": {
+            "description": "Server is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "examples": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register a new user",
+        "operationId": "register",
+        "description": "Creates a new user and opens a session. Default cookie mode sets the `HttpOnly` `refreshToken` cookie and returns `{ user, accessToken }`. With `X-Refresh-Token-Transport: body`, clears the cookie and includes `refreshToken` in JSON. Rate limited to 10 requests per 15 minutes. The email is trimmed and lowercased before it is stored.",
+        "parameters": [
+          {
+            "name": "X-Refresh-Token-Transport",
+            "in": "header",
+            "required": false,
+            "description": "Optional refresh token transport override. Omit for the default cookie mode (`HttpOnly` `refreshToken` cookie). Set to `body` to receive `refreshToken` in JSON responses and send it in the `/auth/refresh` JSON body instead of a cookie.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "body"
+              ]
+            },
+            "example": "body"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 50,
+                    "examples": [
+                      "Jane Doe"
+                    ]
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "examples": [
+                      "user@example.com"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6,
+                    "examples": [
+                      "example-pass-123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User registered successfully. In default cookie mode, also sets the `refreshToken` HttpOnly cookie.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Only in default cookie mode: `refreshToken` HttpOnly cookie with `Path=/api/auth`, valid for 7 days.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "refreshToken=eyJhbGciOiJIUzI1NiJ9.example-refresh.signature; Path=/api/auth; HttpOnly"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "Email is already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Email in use"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log in an existing user",
+        "operationId": "login",
+        "description": "Authenticates a user and creates a new session without revoking existing sessions on other devices. Default cookie mode sets the `HttpOnly` `refreshToken` cookie and returns `{ user, accessToken }`. With `X-Refresh-Token-Transport: body`, clears the cookie and includes `refreshToken` in JSON. Rate limited to 10 requests per 15 minutes.",
+        "parameters": [
+          {
+            "name": "X-Refresh-Token-Transport",
+            "in": "header",
+            "required": false,
+            "description": "Optional refresh token transport override. Omit for the default cookie mode (`HttpOnly` `refreshToken` cookie). Set to `body` to receive `refreshToken` in JSON responses and send it in the `/auth/refresh` JSON body instead of a cookie.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "body"
+              ]
+            },
+            "example": "body"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "examples": [
+                      "user@example.com"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "examples": [
+                      "example-pass-123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful. In default cookie mode, also sets the `refreshToken` HttpOnly cookie.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Only in default cookie mode: `refreshToken` HttpOnly cookie with `Path=/api/auth`, valid for 7 days.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "refreshToken=eyJhbGciOiJIUzI1NiJ9.example-refresh.signature; Path=/api/auth; HttpOnly"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "Unknown email or wrong password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Invalid credentials"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate refresh token and issue a new access token",
+        "operationId": "refreshTokens",
+        "description": "Rotates the refresh token for the current session (the previous refresh token is immediately invalidated). Default cookie mode reads `refreshToken` from the `HttpOnly` cookie, sets the rotated cookie, and returns `{ accessToken }`. With `X-Refresh-Token-Transport: body`, reads `refreshToken` from the JSON request body, clears the cookie, and returns `{ accessToken, refreshToken }`. Rate limited to 30 requests per 15 minutes.",
+        "parameters": [
+          {
+            "name": "X-Refresh-Token-Transport",
+            "in": "header",
+            "required": false,
+            "description": "Optional refresh token transport override. Omit for the default cookie mode (`HttpOnly` `refreshToken` cookie). Set to `body` to receive `refreshToken` in JSON responses and send it in the `/auth/refresh` JSON body instead of a cookie.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "body"
+              ]
+            },
+            "example": "body"
+          },
+          {
+            "name": "refreshToken",
+            "in": "cookie",
+            "required": false,
+            "description": "Refresh token cookie set by register, login or a previous refresh. Used only in default cookie mode.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "Required only when `X-Refresh-Token-Transport: body` is set.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "description": "Refresh token for body transport mode only",
+                    "examples": [
+                      "eyJhbGciOiJIUzI1NiJ9.example-refresh.signature"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token pair rotated successfully. In default cookie mode, also updates the `refreshToken` HttpOnly cookie.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Only in default cookie mode: the rotated `refreshToken` HttpOnly cookie with `Path=/api/auth`, valid for 7 days.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "refreshToken=eyJhbGciOiJIUzI1NiJ9.example-refresh.signature; Path=/api/auth; HttpOnly"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token is missing, invalid, expired, or already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missing": {
+                    "summary": "No token in the cookie (or in the body when body transport is used)",
+                    "value": {
+                      "message": "Refresh token not provided"
+                    }
+                  },
+                  "invalid": {
+                    "summary": "Bad signature, expired, already rotated or revoked",
+                    "value": {
+                      "message": "Invalid or expired refresh token"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log out current device and invalidate current session",
+        "operationId": "logout",
+        "description": "Revokes only the current session identified by the Bearer access token and clears the `refreshToken` cookie. Sessions on other devices remain active.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out successfully (no content)",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the `refreshToken` cookie (`Path=/api/auth`).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log out current user from all devices and invalidate all sessions",
+        "operationId": "logoutAll",
+        "description": "Revokes all active sessions for the authenticated user across all devices and clears the `refreshToken` cookie.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out from all devices successfully (no content)",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the `refreshToken` cookie (`Path=/api/auth`).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Get all categories",
+        "operationId": "getCategories",
+        "description": "All recipe categories, sorted by name.",
+        "responses": {
+          "200": {
+            "description": "List of categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/areas": {
+      "get": {
+        "tags": [
+          "Areas"
+        ],
+        "summary": "Get all areas",
+        "operationId": "getAreas",
+        "description": "All recipe areas (cuisines), sorted by name.",
+        "responses": {
+          "200": {
+            "description": "List of areas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Area"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingredients": {
+      "get": {
+        "tags": [
+          "Ingredients"
+        ],
+        "summary": "Get all ingredients",
+        "operationId": "getIngredients",
+        "description": "All ingredients with their images, sorted by name. The ingredient description is not part of the list.",
+        "responses": {
+          "200": {
+            "description": "List of ingredients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Ingredient"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/testimonials": {
+      "get": {
+        "tags": [
+          "Testimonials"
+        ],
+        "summary": "Get all testimonials",
+        "operationId": "getTestimonials",
+        "description": "All testimonials with their authors.",
+        "responses": {
+          "200": {
+            "description": "List of testimonials with author",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Testimonial"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipes": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get recipes with filters and pagination",
+        "operationId": "listRecipes",
+        "description": "All filters are optional and combine with AND. Filter values are ids from /categories, /areas, /ingredients and user ids; an empty value is ignored. Newest recipes first. Unknown query parameters are rejected with 400.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Category id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "description": "Area id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          },
+          {
+            "name": "ingredient",
+            "in": "query",
+            "required": false,
+            "description": "Ingredient id; returns recipes that contain it",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "description": "Author (user) id; recipes of this user",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting from 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of recipe cards and pagination info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCardsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Create a recipe",
+        "operationId": "createRecipe",
+        "description": "The author is the logged-in user. Category, area and ingredient ids must exist (see /categories, /areas, /ingredients). The image is uploaded to Cloudinary. Unknown form fields are rejected with 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "description",
+                  "instructions",
+                  "time",
+                  "category",
+                  "area",
+                  "ingredients",
+                  "thumb"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "examples": [
+                      "Battenberg Cake"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "examples": [
+                      "A classic British cake made with almond sponge cake and covered with marzipan."
+                    ]
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "examples": [
+                      "Heat oven to 180C/160C fan/gas 4 and line the base and sides of a 20cm square tin."
+                    ]
+                  },
+                  "time": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Cooking time in minutes",
+                    "examples": [
+                      60
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Category id",
+                    "examples": [
+                      "clx0example0000000000001"
+                    ]
+                  },
+                  "area": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Area id",
+                    "examples": [
+                      "clx0example0000000000001"
+                    ]
+                  },
+                  "ingredients": {
+                    "type": "string",
+                    "description": "JSON-encoded array of `{ id, measure }` objects; at least one, ingredient ids must not repeat, `measure` is 1 to 100 characters",
+                    "examples": [
+                      "[{\"id\":\"clx0example0000000000002\",\"measure\":\"175g\"}]"
+                    ]
+                  },
+                  "thumb": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Recipe image (any `image/*` type), up to 5 MB"
+                  }
+                }
+              },
+              "encoding": {
+                "thumb": {
+                  "contentType": "image/*"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid form fields, unknown category, area or ingredient ids, or a missing or non-image file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "validation": {
+                    "summary": "Form field validation failed",
+                    "value": {
+                      "message": "\"ingredients\" must not contain duplicate ingredient ids"
+                    }
+                  },
+                  "unknownRefs": {
+                    "summary": "Referenced ids do not exist",
+                    "value": {
+                      "message": "Unknown category, ingredients"
+                    }
+                  },
+                  "noFile": {
+                    "summary": "The `thumb` file part is missing",
+                    "value": {
+                      "message": "Recipe image is required"
+                    }
+                  },
+                  "notImage": {
+                    "summary": "The file is not an image",
+                    "value": {
+                      "message": "Only image files are allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          }
+        }
+      }
+    },
+    "/recipes/popular": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get 4 popular recipes",
+        "operationId": "getPopularRecipes",
+        "description": "Ordered by how many users added the recipe to favorites; ties go to newer recipes, then by id.",
+        "responses": {
+          "200": {
+            "description": "Up to 4 recipe cards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeCard"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipes/favorites": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get favorite recipes of the logged-in user",
+        "operationId": "listFavoriteRecipes",
+        "description": "Recipes added to favorites most recently come first. Unknown query parameters are rejected with 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting from 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of favorite recipe cards and pagination info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCardsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/recipes/own": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get recipes of the logged-in user",
+        "operationId": "listOwnRecipes",
+        "description": "Newest first. The author is taken from the token, so there is no owner parameter. Unknown query parameters are rejected with 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting from 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of own recipe cards and pagination info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCardsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/recipes/{id}": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get recipe details",
+        "operationId": "getRecipeById",
+        "description": "Recipe with category, area, author and ingredients with measures and images.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Recipe id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Delete own recipe",
+        "operationId": "deleteRecipe",
+        "description": "Only the author can delete a recipe. Its ingredients, favorites and Cloudinary image are removed too.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Recipe id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recipe deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The recipe belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "You can delete only your own recipes"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/recipes/{id}/favorites": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Add a recipe to favorites",
+        "operationId": "addRecipeToFavorites",
+        "description": "Adds the recipe to the favorites of the logged-in user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Recipe id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Recipe added to favorites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Recipe is already in favorites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Recipe is already in favorites"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Remove a recipe from favorites",
+        "operationId": "removeRecipeFromFavorites",
+        "description": "Removes the recipe from the favorites of the logged-in user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Recipe id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recipe removed from favorites"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Recipe is not in favorites. Also returned when the recipe does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Recipe is not in favorites"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/current": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get current authenticated user profile with counters",
+        "operationId": "getCurrentUser",
+        "description": "Profile of the logged-in user with recipe, favorite, follower and following counters.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current user profile and counters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/avatars": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update current user avatar",
+        "operationId": "updateAvatar",
+        "description": "Uploads the image to Cloudinary (cropped to 250x250) and replaces the previous avatar, which is deleted from Cloudinary.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "avatar"
+                ],
+                "properties": {
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Avatar image (any `image/*` type), up to 5 MB"
+                  }
+                }
+              },
+              "encoding": {
+                "avatar": {
+                  "contentType": "image/*"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated avatar URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or non-image file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "noFile": {
+                    "summary": "The `avatar` file part is missing",
+                    "value": {
+                      "message": "Avatar file is required"
+                    }
+                  },
+                  "notImage": {
+                    "summary": "The file is not an image",
+                    "value": {
+                      "message": "Only image files are allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          }
+        }
+      }
+    },
+    "/users/following": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get paginated list of users the current user follows",
+        "operationId": "listFollowing",
+        "description": "Most recently followed users come first. Unknown query parameters are rejected with 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting from 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of following users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserListPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get user profile details by ID",
+        "operationId": "getUserById",
+        "description": "Public profile of any user with recipe and follower counters. Requires a logged-in user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "example": "clx0example0000000000002"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User profile with recipes and followers counters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/{id}/followers": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get paginated list of user followers",
+        "operationId": "listFollowers",
+        "description": "Most recent followers come first. Unknown query parameters are rejected with 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "example": "clx0example0000000000002"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting from 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of followers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserListPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/{id}/follow": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Follow a user",
+        "operationId": "followUser",
+        "description": "Makes the logged-in user a follower of the given user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "example": "clx0example0000000000002"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Followed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user id, or the user tries to follow themselves",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalidId": {
+                    "summary": "The id does not look like a user id",
+                    "value": {
+                      "message": "\"id\" is not a valid user ID"
+                    }
+                  },
+                  "self": {
+                    "summary": "The id is the id of the logged-in user",
+                    "value": {
+                      "message": "You cannot follow yourself"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Already following this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Already following this user"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Unfollow a user",
+        "operationId": "unfollowUser",
+        "description": "Removes the logged-in user from the followers of the given user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "example": "clx0example0000000000002"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unfollowed successfully"
+          },
+          "400": {
+            "description": "Invalid user id, or the user tries to unfollow themselves",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalidId": {
+                    "summary": "The id does not look like a user id",
+                    "value": {
+                      "message": "\"id\" is not a valid user ID"
+                    }
+                  },
+                  "self": {
+                    "summary": "The id is the id of the logged-in user",
+                    "value": {
+                      "message": "You cannot unfollow yourself"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The logged-in user does not follow this user. Also returned when the user does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "message": "Follow relation not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "AuthUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "avatar"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Jane Doe"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "examples": [
+              "user@example.com"
+            ]
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Avatar image URL, null until one is uploaded",
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          }
+        }
+      },
+      "AuthSessionResponse": {
+        "type": "object",
+        "required": [
+          "user",
+          "accessToken"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Short-lived JWT access token (15 minutes) for Bearer authentication",
+            "examples": [
+              "eyJhbGciOiJIUzI1NiJ9.example.signature"
+            ]
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Optional. Returned only when `X-Refresh-Token-Transport: body` is sent. In default cookie mode, the refresh token is set in the `HttpOnly` `refreshToken` cookie and omitted from JSON.",
+            "examples": [
+              "eyJhbGciOiJIUzI1NiJ9.example-refresh.signature"
+            ]
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Every error response has this shape.",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "examples": [
+              "Not authorized"
+            ]
+          }
+        }
+      },
+      "RefreshTokenResponse": {
+        "type": "object",
+        "required": [
+          "accessToken"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Newly issued JWT access token",
+            "examples": [
+              "eyJhbGciOiJIUzI1NiJ9.example.signature"
+            ]
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Optional. Returned only when `X-Refresh-Token-Transport: body` is sent. In default cookie mode, the rotated refresh token is written to the `HttpOnly` `refreshToken` cookie and omitted from JSON.",
+            "examples": [
+              "eyJhbGciOiJIUzI1NiJ9.example-refresh.signature"
+            ]
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Dessert"
+            ]
+          }
+        }
+      },
+      "Area": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "British"
+            ]
+          }
+        }
+      },
+      "Ingredient": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "img"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "Butter"
+            ]
+          },
+          "img": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/ingredients/ingredient_example.png"
+            ]
+          }
+        }
+      },
+      "RecipeOwner": {
+        "type": "object",
+        "description": "Public summary of a user: the author of a recipe or testimonial.",
+        "required": [
+          "id",
+          "name",
+          "avatar"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Jane Doe"
+            ]
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          }
+        }
+      },
+      "Testimonial": {
+        "type": "object",
+        "required": [
+          "id",
+          "testimonial",
+          "owner"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "testimonial": {
+            "type": "string",
+            "examples": [
+              "Found a great recipe here and cooked it the same evening."
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/RecipeOwner"
+          }
+        }
+      },
+      "RecipeCard": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "thumb",
+          "owner"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "examples": [
+              "Battenberg Cake"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "A classic British cake made with almond sponge cake and covered with marzipan."
+            ]
+          },
+          "thumb": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/recipes/recipe_example.jpg"
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/RecipeOwner"
+          }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Items matching the request, on all pages",
+            "examples": [
+              25
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "examples": [
+              12
+            ]
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              3
+            ]
+          }
+        }
+      },
+      "RecipeCardsPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCard"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "RecipeIngredient": {
+        "type": "object",
+        "required": [
+          "measure",
+          "ingredient"
+        ],
+        "properties": {
+          "measure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "175g"
+            ]
+          },
+          "ingredient": {
+            "$ref": "#/components/schemas/Ingredient"
+          }
+        }
+      },
+      "RecipeDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RecipeCard"
+          },
+          {
+            "type": "object",
+            "required": [
+              "instructions",
+              "time",
+              "category",
+              "area",
+              "ingredients"
+            ],
+            "properties": {
+              "instructions": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "examples": [
+                  "Heat oven to 180C/160C fan/gas 4 and line the base and sides of a 20cm square tin."
+                ]
+              },
+              "time": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Cooking time in minutes",
+                "examples": [
+                  60
+                ]
+              },
+              "category": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "area": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Area"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ingredients": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RecipeIngredient"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "FavoriteResponse": {
+        "type": "object",
+        "required": [
+          "recipeId"
+        ],
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          }
+        }
+      },
+      "CurrentUserProfile": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "avatar",
+          "recipesCount",
+          "favoritesCount",
+          "followersCount",
+          "followingCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Jane Doe"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "examples": [
+              "user@example.com"
+            ]
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          },
+          "recipesCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              3
+            ]
+          },
+          "favoritesCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              5
+            ]
+          },
+          "followersCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              2
+            ]
+          },
+          "followingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              4
+            ]
+          }
+        }
+      },
+      "AvatarResponse": {
+        "type": "object",
+        "required": [
+          "avatar"
+        ],
+        "properties": {
+          "avatar": {
+            "type": "string",
+            "format": "uri",
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          }
+        }
+      },
+      "UserRecipePreview": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "thumb"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000001"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "examples": [
+              "Battenberg Cake"
+            ]
+          },
+          "thumb": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/recipes/recipe_example.jpg"
+            ]
+          }
+        }
+      },
+      "UserListItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "avatar",
+          "recipesCount",
+          "recipes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000002"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Test User"
+            ]
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          },
+          "recipesCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              3
+            ]
+          },
+          "recipes": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Up to 4 most recent recipes of the user",
+            "items": {
+              "$ref": "#/components/schemas/UserRecipePreview"
+            }
+          }
+        }
+      },
+      "UserListPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserListItem"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "avatar",
+          "recipesCount",
+          "followersCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "clx0example0000000000002"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Test User"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "examples": [
+              "test.user@example.com"
+            ]
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "examples": [
+              "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg"
+            ]
+          },
+          "recipesCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              3
+            ]
+          },
+          "followersCount": {
+            "type": "integer",
+            "minimum": 0,
+            "examples": [
+              2
+            ]
+          }
+        }
+      },
+      "FollowResponse": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "examples": [
+              "Followed successfully"
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Validation error. The message lists every failed field, comma-separated: `\"field\" <reason>`, or `\"field\" is not allowed` for unknown fields.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "\"email\" must be a valid email, \"role\" is not allowed"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit for this endpoint exceeded. The limit is counted per client for a 15 minute window.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "Too many requests"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Bearer access token is missing, invalid or expired, or its session was revoked by a logout.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "missing": {
+                "summary": "No Authorization header, or it does not start with `Bearer `",
+                "value": {
+                  "message": "Token not provided"
+                }
+              },
+              "invalid": {
+                "summary": "Signature check failed or the token expired",
+                "value": {
+                  "message": "Invalid or expired access token"
+                }
+              },
+              "revoked": {
+                "summary": "The session was ended by a logout",
+                "value": {
+                  "message": "Not authorized"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "The uploaded image is larger than 5 MB.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "File is too large"
+            }
+          }
+        }
+      },
+      "BadGateway": {
+        "description": "The image hosting service (Cloudinary) failed to store the uploaded image.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "Image upload failed"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The requested resource does not exist. The message names what is missing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "recipe": {
+                "summary": "Recipe does not exist",
+                "value": {
+                  "message": "Recipe not found"
+                }
+              },
+              "user": {
+                "summary": "User does not exist",
+                "value": {
+                  "message": "User not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

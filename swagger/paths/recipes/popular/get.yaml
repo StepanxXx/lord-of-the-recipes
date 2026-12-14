@@ -1,0 +1,16 @@
+tags:
+  - Recipes
+summary: Get 4 popular recipes
+operationId: getPopularRecipes
+description:
+  Ordered by how many users added the recipe to favorites; ties go to newer recipes, then by id.
+responses:
+  '200':
+    description: Up to 4 recipe cards
+    content:
+      application/json:
+        schema:
+          type: array
+          maxItems: 4
+          items:
+            $ref: ../../../components/schemas/RecipeCard.yaml

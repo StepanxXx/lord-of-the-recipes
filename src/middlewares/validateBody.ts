@@ -1,14 +1,15 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ObjectSchema } from 'joi';
+import type { ZodType } from 'zod';
 import HttpError from '../helpers/HttpError.js';
+import formatZodError from '../helpers/formatZodError.js';
 
-export default function validateBody(schema: ObjectSchema) {
+export default function validateBody(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false });
-    if (error) {
-      return next(new HttpError(400, error.details.map(d => d.message).join(', ')));
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      return next(new HttpError(400, formatZodError(result.error)));
     }
-    req.body = value;
+    req.body = result.data;
     next();
   };
 }

@@ -1,0 +1,32 @@
+tags:
+  - Recipes
+summary: Delete own recipe
+operationId: deleteRecipe
+description:
+  Only the author can delete a recipe. Its ingredients, favorites and Cloudinary image are removed
+  too.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: Recipe id
+    schema:
+      type: string
+    example: clx0example0000000000001
+responses:
+  '204':
+    description: Recipe deleted
+  '401':
+    $ref: ../../../components/responses/Unauthorized.yaml
+  '403':
+    description: The recipe belongs to another user
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: You can delete only your own recipes
+  '404':
+    $ref: ../../../components/responses/NotFound.yaml
