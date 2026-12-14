@@ -1,0 +1,14 @@
+description: The requested resource does not exist. The message names what is missing.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    examples:
+      recipe:
+        summary: Recipe does not exist
+        value:
+          message: Recipe not found
+      user:
+        summary: User does not exist
+        value:
+          message: User not found

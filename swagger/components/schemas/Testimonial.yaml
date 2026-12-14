@@ -1,0 +1,16 @@
+type: object
+required:
+  - id
+  - testimonial
+  - owner
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000001
+  testimonial:
+    type: string
+    examples:
+      - Found a great recipe here and cooked it the same evening.
+  owner:
+    $ref: ./RecipeOwner.yaml

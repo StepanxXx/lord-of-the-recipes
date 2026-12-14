@@ -1,0 +1,9 @@
+type: object
+required:
+  - avatar
+properties:
+  avatar:
+    type: string
+    format: uri
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg

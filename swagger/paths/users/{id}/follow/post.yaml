@@ -1,0 +1,50 @@
+tags:
+  - Users
+summary: Follow a user
+operationId: followUser
+description: Makes the logged-in user a follower of the given user.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: User id
+    schema:
+      type: string
+      pattern: ^[a-z0-9]{20,32}$
+    example: clx0example0000000000002
+responses:
+  '201':
+    description: Followed successfully
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/FollowResponse.yaml
+  '400':
+    description: Invalid user id, or the user tries to follow themselves
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        examples:
+          invalidId:
+            summary: The id does not look like a user id
+            value:
+              message: '"id" is not a valid user ID'
+          self:
+            summary: The id is the id of the logged-in user
+            value:
+              message: You cannot follow yourself
+  '401':
+    $ref: ../../../../components/responses/Unauthorized.yaml
+  '404':
+    $ref: ../../../../components/responses/NotFound.yaml
+  '409':
+    description: Already following this user
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: Already following this user

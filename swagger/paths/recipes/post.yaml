@@ -1,0 +1,114 @@
+tags:
+  - Recipes
+summary: Create a recipe
+operationId: createRecipe
+description:
+  The author is the logged-in user. Category, area and ingredient ids must exist (see /categories,
+  /areas, /ingredients). The image is uploaded to Cloudinary. Unknown form fields are rejected with
+  400.
+security:
+  - bearerAuth: []
+requestBody:
+  required: true
+  content:
+    multipart/form-data:
+      schema:
+        type: object
+        additionalProperties: false
+        required:
+          - title
+          - description
+          - instructions
+          - time
+          - category
+          - area
+          - ingredients
+          - thumb
+        properties:
+          title:
+            type: string
+            minLength: 1
+            maxLength: 255
+            examples:
+              - Battenberg Cake
+          description:
+            type: string
+            minLength: 1
+            maxLength: 200
+            examples:
+              - A classic British cake made with almond sponge cake and covered with marzipan.
+          instructions:
+            type: string
+            minLength: 1
+            maxLength: 1000
+            examples:
+              - Heat oven to 180C/160C fan/gas 4 and line the base and sides of a 20cm square tin.
+          time:
+            type: integer
+            minimum: 1
+            description: Cooking time in minutes
+            examples:
+              - 60
+          category:
+            type: string
+            minLength: 1
+            description: Category id
+            examples:
+              - clx0example0000000000001
+          area:
+            type: string
+            minLength: 1
+            description: Area id
+            examples:
+              - clx0example0000000000001
+          ingredients:
+            type: string
+            description:
+              JSON-encoded array of `{ id, measure }` objects; at least one, ingredient ids must not
+              repeat, `measure` is 1 to 100 characters
+            examples:
+              - '[{"id":"clx0example0000000000002","measure":"175g"}]'
+          thumb:
+            type: string
+            format: binary
+            description: Recipe image (any `image/*` type), up to 5 MB
+      encoding:
+        thumb:
+          contentType: image/*
+responses:
+  '201':
+    description: Created recipe
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/RecipeDetails.yaml
+  '400':
+    description:
+      Invalid form fields, unknown category, area or ingredient ids, or a missing or non-image file
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/ErrorResponse.yaml
+        examples:
+          validation:
+            summary: Form field validation failed
+            value:
+              message: '"ingredients" must not contain duplicate ingredient ids'
+          unknownRefs:
+            summary: Referenced ids do not exist
+            value:
+              message: Unknown category, ingredients
+          noFile:
+            summary: The `thumb` file part is missing
+            value:
+              message: Recipe image is required
+          notImage:
+            summary: The file is not an image
+            value:
+              message: Only image files are allowed
+  '401':
+    $ref: ../../components/responses/Unauthorized.yaml
+  '413':
+    $ref: ../../components/responses/PayloadTooLarge.yaml
+  '502':
+    $ref: ../../components/responses/BadGateway.yaml

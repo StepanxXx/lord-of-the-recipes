@@ -1,0 +1,19 @@
+type: object
+required:
+  - user
+  - accessToken
+properties:
+  user:
+    $ref: ./AuthUser.yaml
+  accessToken:
+    type: string
+    description: Short-lived JWT access token (15 minutes) for Bearer authentication
+    examples:
+      - eyJhbGciOiJIUzI1NiJ9.example.signature
+  refreshToken:
+    type: string
+    description:
+      'Optional. Returned only when `X-Refresh-Token-Transport: body` is sent. In default cookie
+      mode, the refresh token is set in the `HttpOnly` `refreshToken` cookie and omitted from JSON.'
+    examples:
+      - eyJhbGciOiJIUzI1NiJ9.example-refresh.signature

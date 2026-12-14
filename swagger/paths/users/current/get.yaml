@@ -1,0 +1,18 @@
+tags:
+  - Users
+summary: Get current authenticated user profile with counters
+operationId: getCurrentUser
+description: Profile of the logged-in user with recipe, favorite, follower and following counters.
+security:
+  - bearerAuth: []
+responses:
+  '200':
+    description: Current user profile and counters
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/CurrentUserProfile.yaml
+  '401':
+    $ref: ../../../components/responses/Unauthorized.yaml
+  '404':
+    $ref: ../../../components/responses/NotFound.yaml

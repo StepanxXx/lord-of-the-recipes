@@ -1,0 +1,35 @@
+allOf:
+  - $ref: ./RecipeCard.yaml
+  - type: object
+    required:
+      - instructions
+      - time
+      - category
+      - area
+      - ingredients
+    properties:
+      instructions:
+        type:
+          - string
+          - 'null'
+        examples:
+          - Heat oven to 180C/160C fan/gas 4 and line the base and sides of a 20cm square tin.
+      time:
+        type:
+          - integer
+          - 'null'
+        description: Cooking time in minutes
+        examples:
+          - 60
+      category:
+        oneOf:
+          - $ref: ./Category.yaml
+          - type: 'null'
+      area:
+        oneOf:
+          - $ref: ./Area.yaml
+          - type: 'null'
+      ingredients:
+        type: array
+        items:
+          $ref: ./RecipeIngredient.yaml

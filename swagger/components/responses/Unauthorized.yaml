@@ -1,0 +1,19 @@
+description:
+  Bearer access token is missing, invalid or expired, or its session was revoked by a logout.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    examples:
+      missing:
+        summary: No Authorization header, or it does not start with `Bearer `
+        value:
+          message: Token not provided
+      invalid:
+        summary: Signature check failed or the token expired
+        value:
+          message: Invalid or expired access token
+      revoked:
+        summary: The session was ended by a logout
+        value:
+          message: Not authorized

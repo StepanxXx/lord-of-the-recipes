@@ -1,0 +1,7 @@
+description: The uploaded image is larger than 5 MB.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    example:
+      message: File is too large
