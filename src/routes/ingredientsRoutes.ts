@@ -28,10 +28,6 @@ const ingredientsRouter = Router();
  *                     type: string
  *                     nullable: true
  *                     example: Potatoes
- *                   description:
- *                     type: string
- *                     nullable: true
- *                     example: A starchy root vegetable that is commonly used in cooking and is a good source of carbohydrates, fiber, and vitamins.
  *                   img:
  *                     type: string
  *                     nullable: true
