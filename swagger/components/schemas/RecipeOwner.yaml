@@ -1,0 +1,21 @@
+type: object
+description: 'Public summary of a user: the author of a recipe or testimonial.'
+required:
+  - id
+  - name
+  - avatar
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000001
+  name:
+    type: string
+    examples:
+      - Jane Doe
+  avatar:
+    type:
+      - string
+      - 'null'
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg

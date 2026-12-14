@@ -1,0 +1,13 @@
+type: object
+required:
+  - measure
+  - ingredient
+properties:
+  measure:
+    type:
+      - string
+      - 'null'
+    examples:
+      - 175g
+  ingredient:
+    $ref: ./Ingredient.yaml

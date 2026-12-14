@@ -1,0 +1,38 @@
+type: object
+required:
+  - id
+  - name
+  - email
+  - avatar
+  - recipesCount
+  - followersCount
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000002
+  name:
+    type: string
+    examples:
+      - Test User
+  email:
+    type: string
+    format: email
+    examples:
+      - test.user@example.com
+  avatar:
+    type:
+      - string
+      - 'null'
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar_example.jpg
+  recipesCount:
+    type: integer
+    minimum: 0
+    examples:
+      - 3
+  followersCount:
+    type: integer
+    minimum: 0
+    examples:
+      - 2

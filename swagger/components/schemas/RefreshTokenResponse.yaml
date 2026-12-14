@@ -1,0 +1,17 @@
+type: object
+required:
+  - accessToken
+properties:
+  accessToken:
+    type: string
+    description: Newly issued JWT access token
+    examples:
+      - eyJhbGciOiJIUzI1NiJ9.example.signature
+  refreshToken:
+    type: string
+    description:
+      'Optional. Returned only when `X-Refresh-Token-Transport: body` is sent. In default cookie
+      mode, the rotated refresh token is written to the `HttpOnly` `refreshToken` cookie and omitted
+      from JSON.'
+    examples:
+      - eyJhbGciOiJIUzI1NiJ9.example-refresh.signature

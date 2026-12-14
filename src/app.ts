@@ -1,11 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import swaggerUi from 'swagger-ui-express';
 import cookieParser from 'cookie-parser';
 import HttpError from './helpers/HttpError.js';
 
-import swaggerSpec from './config/swagger.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import usersRoutes from './routes/usersRoutes.js';
@@ -17,6 +15,7 @@ import recipesRoutes from './routes/recipesRoutes.js';
 import notFound from './middlewares/notFound.js';
 import errorHandler from './middlewares/errorHandler.js';
 import httpLogger from './middlewares/httpLogger.js';
+import swaggerDocs from './middlewares/swaggerDocs.js';
 
 const allowedOrigins = new Set(
   (process.env.FRONTEND_URL ?? '')
@@ -65,8 +64,7 @@ app.use(
       },
     },
   }),
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec),
+  swaggerDocs(),
 );
 
 app.use(helmet());

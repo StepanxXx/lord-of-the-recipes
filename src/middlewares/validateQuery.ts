@@ -1,14 +1,16 @@
-import type { ObjectSchema } from 'joi';
+import type { NextFunction, Request, Response } from 'express';
+import type { ZodType } from 'zod';
 import HttpError from '../helpers/HttpError.js';
-import type { Request, Response, NextFunction } from 'express';
+import formatZodError from '../helpers/formatZodError.js';
 
-export default function validateQuery(schema: ObjectSchema) {
+// Express 5 makes req.query a read-only getter, so the parsed query goes to res.locals.
+export default function validateQuery(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction) => {
-    const { error, value } = schema.validate(req.query, { abortEarly: false });
-    if (error) {
-      return next(new HttpError(400, error.details.map(d => d.message).join(', ')));
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return next(new HttpError(400, formatZodError(result.error)));
     }
-    res.locals.query = value;
+    res.locals.query = result.data;
     next();
   };
 }

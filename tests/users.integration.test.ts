@@ -19,6 +19,7 @@ vi.mock('../src/helpers/uploadToCloudinary.js', () => ({
 
 import app from '../src/app.js';
 import prisma from '../src/config/prisma.js';
+import HttpError from '../src/helpers/HttpError.js';
 import { deleteFromCloudinary, uploadToCloudinary } from '../src/helpers/uploadToCloudinary.js';
 
 const TEST_PASSWORD = 'StrongPass123';
@@ -137,6 +138,40 @@ describe('Users endpoints lifecycle', () => {
     expect(secondUpload.body).toEqual({ avatar: secondUrl });
     expect(deleteFromCloudinary).toHaveBeenCalledWith(firstUrl);
     expect(countTempFiles()).toBe(tempBefore);
+  });
+
+  it('returns 502 and keeps the current avatar when the image upload fails', async () => {
+    const tempBefore = countTempFiles();
+    const user = await registerUser('Avatar Failure', 'avatar-fail');
+    vi.mocked(uploadToCloudinary).mockRejectedValueOnce(new HttpError(502, 'Image upload failed'));
+
+    const res = await request(app)
+      .patch('/api/users/avatars')
+      .set('Authorization', `Bearer ${user.token}`)
+      .attach('avatar', VALID_PNG, { filename: 'avatar.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(502);
+    expect(res.body.message).toBe('Image upload failed');
+    expect(deleteFromCloudinary).not.toHaveBeenCalled();
+    const stored = await prisma.user.findUnique({
+      where: { id: user.user.id },
+      select: { avatar: true },
+    });
+    expect(stored?.avatar).toBeNull();
+    expect(countTempFiles()).toBe(tempBefore);
+  });
+
+  it('masks the message of an unexpected error as Internal Server Error', async () => {
+    const user = await registerUser('Avatar Crash', 'avatar-crash');
+    vi.mocked(uploadToCloudinary).mockRejectedValueOnce(new Error('upstream detail'));
+
+    const res = await request(app)
+      .patch('/api/users/avatars')
+      .set('Authorization', `Bearer ${user.token}`)
+      .attach('avatar', VALID_PNG, { filename: 'avatar.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal Server Error' });
   });
 
   it('handles follow, duplicate follow, followers/following pagination, and unfollow', async () => {

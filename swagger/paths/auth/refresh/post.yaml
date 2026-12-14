@@ -1,0 +1,79 @@
+tags:
+  - Auth
+summary: Rotate refresh token and issue a new access token
+operationId: refreshTokens
+description:
+  'Rotates the refresh token for the current session (the previous refresh token is immediately
+  invalidated). Default cookie mode reads `refreshToken` from the `HttpOnly` cookie, sets the
+  rotated cookie, and returns `{ accessToken }`. With `X-Refresh-Token-Transport: body`, reads
+  `refreshToken` from the JSON request body, clears the cookie, and returns `{ accessToken,
+  refreshToken }`. Rate limited to 30 requests per 15 minutes.'
+parameters:
+  - name: X-Refresh-Token-Transport
+    in: header
+    required: false
+    description:
+      Optional refresh token transport override. Omit for the default cookie mode (`HttpOnly`
+      `refreshToken` cookie). Set to `body` to receive `refreshToken` in JSON responses and send it
+      in the `/auth/refresh` JSON body instead of a cookie.
+    schema:
+      type: string
+      enum:
+        - body
+    example: body
+  - name: refreshToken
+    in: cookie
+    required: false
+    description:
+      Refresh token cookie set by register, login or a previous refresh. Used only in default cookie
+      mode.
+    schema:
+      type: string
+requestBody:
+  required: false
+  description: 'Required only when `X-Refresh-Token-Transport: body` is set.'
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          refreshToken:
+            type: string
+            description: Refresh token for body transport mode only
+            examples:
+              - eyJhbGciOiJIUzI1NiJ9.example-refresh.signature
+responses:
+  '200':
+    description:
+      Token pair rotated successfully. In default cookie mode, also updates the `refreshToken`
+      HttpOnly cookie.
+    headers:
+      Set-Cookie:
+        description:
+          'Only in default cookie mode: the rotated `refreshToken` HttpOnly cookie with
+          `Path=/api/auth`, valid for 7 days.'
+        schema:
+          type: string
+        example:
+          refreshToken=eyJhbGciOiJIUzI1NiJ9.example-refresh.signature; Path=/api/auth; HttpOnly
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/RefreshTokenResponse.yaml
+  '401':
+    description: Refresh token is missing, invalid, expired, or already used
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/ErrorResponse.yaml
+        examples:
+          missing:
+            summary: No token in the cookie (or in the body when body transport is used)
+            value:
+              message: Refresh token not provided
+          invalid:
+            summary: Bad signature, expired, already rotated or revoked
+            value:
+              message: Invalid or expired refresh token
+  '429':
+    $ref: ../../../components/responses/TooManyRequests.yaml

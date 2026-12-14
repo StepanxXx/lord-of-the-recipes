@@ -1,0 +1,19 @@
+tags:
+  - Health
+summary: Server health check
+operationId: getHealth
+description: 'Returns `{ status: "ok" }` while the server is running. Does not check the database.'
+responses:
+  '200':
+    description: Server is running
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - status
+          properties:
+            status:
+              type: string
+              examples:
+                - ok

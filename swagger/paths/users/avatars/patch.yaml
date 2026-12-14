@@ -1,0 +1,55 @@
+tags:
+  - Users
+summary: Update current user avatar
+operationId: updateAvatar
+description:
+  Uploads the image to Cloudinary (cropped to 250x250) and replaces the previous avatar, which is
+  deleted from Cloudinary.
+security:
+  - bearerAuth: []
+requestBody:
+  required: true
+  content:
+    multipart/form-data:
+      schema:
+        type: object
+        required:
+          - avatar
+        properties:
+          avatar:
+            type: string
+            format: binary
+            description: Avatar image (any `image/*` type), up to 5 MB
+      encoding:
+        avatar:
+          contentType: image/*
+responses:
+  '200':
+    description: Updated avatar URL
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/AvatarResponse.yaml
+  '400':
+    description: Missing or non-image file
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/ErrorResponse.yaml
+        examples:
+          noFile:
+            summary: The `avatar` file part is missing
+            value:
+              message: Avatar file is required
+          notImage:
+            summary: The file is not an image
+            value:
+              message: Only image files are allowed
+  '401':
+    $ref: ../../../components/responses/Unauthorized.yaml
+  '404':
+    $ref: ../../../components/responses/NotFound.yaml
+  '413':
+    $ref: ../../../components/responses/PayloadTooLarge.yaml
+  '502':
+    $ref: ../../../components/responses/BadGateway.yaml

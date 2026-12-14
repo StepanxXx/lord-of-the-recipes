@@ -1,0 +1,45 @@
+tags:
+  - Users
+summary: Unfollow a user
+operationId: unfollowUser
+description: Removes the logged-in user from the followers of the given user.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    description: User id
+    schema:
+      type: string
+      pattern: ^[a-z0-9]{20,32}$
+    example: clx0example0000000000002
+responses:
+  '204':
+    description: Unfollowed successfully
+  '400':
+    description: Invalid user id, or the user tries to unfollow themselves
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        examples:
+          invalidId:
+            summary: The id does not look like a user id
+            value:
+              message: '"id" is not a valid user ID'
+          self:
+            summary: The id is the id of the logged-in user
+            value:
+              message: You cannot unfollow yourself
+  '401':
+    $ref: ../../../../components/responses/Unauthorized.yaml
+  '404':
+    description:
+      The logged-in user does not follow this user. Also returned when the user does not exist.
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: Follow relation not found

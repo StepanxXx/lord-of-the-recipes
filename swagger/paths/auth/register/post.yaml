@@ -1,0 +1,80 @@
+tags:
+  - Auth
+summary: Register a new user
+operationId: register
+description:
+  'Creates a new user and opens a session. Default cookie mode sets the `HttpOnly` `refreshToken`
+  cookie and returns `{ user, accessToken }`. With `X-Refresh-Token-Transport: body`, clears the
+  cookie and includes `refreshToken` in JSON. Rate limited to 10 requests per 15 minutes. The email
+  is trimmed and lowercased before it is stored.'
+parameters:
+  - name: X-Refresh-Token-Transport
+    in: header
+    required: false
+    description:
+      Optional refresh token transport override. Omit for the default cookie mode (`HttpOnly`
+      `refreshToken` cookie). Set to `body` to receive `refreshToken` in JSON responses and send it
+      in the `/auth/refresh` JSON body instead of a cookie.
+    schema:
+      type: string
+      enum:
+        - body
+    example: body
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        additionalProperties: false
+        required:
+          - name
+          - email
+          - password
+        properties:
+          name:
+            type: string
+            minLength: 2
+            maxLength: 50
+            examples:
+              - Jane Doe
+          email:
+            type: string
+            format: email
+            examples:
+              - user@example.com
+          password:
+            type: string
+            minLength: 6
+            examples:
+              - example-pass-123
+responses:
+  '201':
+    description:
+      User registered successfully. In default cookie mode, also sets the `refreshToken` HttpOnly
+      cookie.
+    headers:
+      Set-Cookie:
+        description:
+          'Only in default cookie mode: `refreshToken` HttpOnly cookie with `Path=/api/auth`, valid
+          for 7 days.'
+        schema:
+          type: string
+        example:
+          refreshToken=eyJhbGciOiJIUzI1NiJ9.example-refresh.signature; Path=/api/auth; HttpOnly
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/AuthSessionResponse.yaml
+  '400':
+    $ref: ../../../components/responses/BadRequest.yaml
+  '409':
+    description: Email is already registered
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/ErrorResponse.yaml
+        example:
+          message: Email in use
+  '429':
+    $ref: ../../../components/responses/TooManyRequests.yaml

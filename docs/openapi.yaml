@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Foodies API
+  version: 1.0.0
+  license:
+    name: ISC
+    identifier: ISC
+  description:
+    'Foodies backend API. Errors are always `{ "message": string }`. A request whose `Origin` header
+    is not on the server allow-list is rejected with 403 `Origin not allowed`.'
+servers:
+  - url: /api
+security: []
+tags:
+  - name: Auth
+    description:
+      'User authentication and session management. Cookie mode is the default transport: refresh
+      tokens are stored in an HttpOnly `refreshToken` cookie scoped to `/api/auth`, and JSON
+      responses include only `accessToken`. Clients that cannot use cookies may opt into body
+      transport by sending the header `X-Refresh-Token-Transport: body`, in which case
+      `refreshToken` is returned in JSON responses and accepted in the `/auth/refresh` request body.'
+  - name: Recipes
+    description: Recipes catalog, popular recipes, own recipes and favorites
+  - name: Users
+    description: User profiles, avatar uploads, and follower management
+  - name: Categories
+    description: Recipe categories
+  - name: Areas
+    description: Recipe areas (cuisines)
+  - name: Ingredients
+    description: Ingredients catalog
+  - name: Testimonials
+    description: User testimonials
+  - name: Health
+    description: Service health check
+paths:
+  /health:
+    get:
+      $ref: ../swagger/paths/health/get.yaml
+  /auth/register:
+    post:
+      $ref: ../swagger/paths/auth/register/post.yaml
+  /auth/login:
+    post:
+      $ref: ../swagger/paths/auth/login/post.yaml
+  /auth/refresh:
+    post:
+      $ref: ../swagger/paths/auth/refresh/post.yaml
+  /auth/logout:
+    post:
+      $ref: ../swagger/paths/auth/logout/post.yaml
+  /auth/logout-all:
+    post:
+      $ref: ../swagger/paths/auth/logout-all/post.yaml
+  /categories:
+    get:
+      $ref: ../swagger/paths/categories/get.yaml
+  /areas:
+    get:
+      $ref: ../swagger/paths/areas/get.yaml
+  /ingredients:
+    get:
+      $ref: ../swagger/paths/ingredients/get.yaml
+  /testimonials:
+    get:
+      $ref: ../swagger/paths/testimonials/get.yaml
+  /recipes:
+    get:
+      $ref: ../swagger/paths/recipes/get.yaml
+    post:
+      $ref: ../swagger/paths/recipes/post.yaml
+  /recipes/popular:
+    get:
+      $ref: ../swagger/paths/recipes/popular/get.yaml
+  /recipes/favorites:
+    get:
+      $ref: ../swagger/paths/recipes/favorites/get.yaml
+  /recipes/own:
+    get:
+      $ref: ../swagger/paths/recipes/own/get.yaml
+  /recipes/{id}:
+    get:
+      $ref: ../swagger/paths/recipes/{id}/get.yaml
+    delete:
+      $ref: ../swagger/paths/recipes/{id}/delete.yaml
+  /recipes/{id}/favorites:
+    post:
+      $ref: ../swagger/paths/recipes/{id}/favorites/post.yaml
+    delete:
+      $ref: ../swagger/paths/recipes/{id}/favorites/delete.yaml
+  /users/current:
+    get:
+      $ref: ../swagger/paths/users/current/get.yaml
+  /users/avatars:
+    patch:
+      $ref: ../swagger/paths/users/avatars/patch.yaml
+  /users/following:
+    get:
+      $ref: ../swagger/paths/users/following/get.yaml
+  /users/{id}:
+    get:
+      $ref: ../swagger/paths/users/{id}/get.yaml
+  /users/{id}/followers:
+    get:
+      $ref: ../swagger/paths/users/{id}/followers/get.yaml
+  /users/{id}/follow:
+    post:
+      $ref: ../swagger/paths/users/{id}/follow/post.yaml
+    delete:
+      $ref: ../swagger/paths/users/{id}/follow/delete.yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,9 @@
+description:
+  'Validation error. The message lists every failed field, comma-separated: `"field" <reason>`, or
+  `"field" is not allowed` for unknown fields.'
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ErrorResponse.yaml
+    example:
+      message: '"email" must be a valid email, "role" is not allowed'

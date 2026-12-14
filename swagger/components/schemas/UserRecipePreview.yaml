@@ -1,0 +1,20 @@
+type: object
+required:
+  - id
+  - title
+  - thumb
+properties:
+  id:
+    type: string
+    examples:
+      - clx0example0000000000001
+  title:
+    type: string
+    examples:
+      - Battenberg Cake
+  thumb:
+    type:
+      - string
+      - 'null'
+    examples:
+      - https://res.cloudinary.com/demo/image/upload/foodies/recipes/recipe_example.jpg
