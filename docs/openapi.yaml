@@ -75,6 +75,9 @@ paths:
   /recipes/favorites:
     get:
       $ref: ../swagger/paths/recipes/favorites/get.yaml
+  /recipes/favorites/ids:
+    get:
+      $ref: ../swagger/paths/recipes/favorites/ids/get.yaml
   /recipes/own:
     get:
       $ref: ../swagger/paths/recipes/own/get.yaml

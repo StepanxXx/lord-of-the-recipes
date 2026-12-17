@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b5e61d6b-92ec-4a66-b80c-2d704d01dd9f",
     "name": "Foodies API",
-    "description": "Приклади запитів для Foodies API. Auth-сценарії розділено на Cookie transport, Body transport і Multi-device sessions. Test scripts автоматично зберігають accessToken, refreshToken, previousRefreshToken та ID у змінних колекції.",
+    "description": "Колекція Foodies API для локального сервера. За потреби зміни baseUrl у Variables.\n\nДля приватних запитів виконай Auth → Cookie transport → Register primary user (cookie mode) або Multi-device sessions → Login primary user (cookie mode). Скрипти зберігають токени та ID у змінних колекції.\n\nДля перевірки улюблених спочатку виконай Auth → Multi-device sessions → Register secondary user, потім зареєструй основного користувача або увійди в його обліковий запис. Виконай Recipes - Public → List recipes і додай вибраний рецепт в обране. У Recipes - Favorites є перевірки ID, ігнорування query-параметрів та порожнього списку другого користувача.\n\nЗапускай потрібні сценарії окремо. Auth містить запити виходу, а запити завантаження зображень потребують локального файлу.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -45,7 +45,16 @@
             "header": [],
             "url": "{{baseUrl}}/api/health",
             "description": "Очікується 200 і { status: 'ok' }."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Swagger UI",
@@ -55,7 +64,16 @@
             "header": [],
             "url": "{{baseUrl}}/api/docs/",
             "description": "Відкриває Swagger UI у браузері."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -74,9 +92,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "if (!pm.collectionVariables.get('primaryEmail')) {",
-                      "  pm.collectionVariables.set('primaryEmail', `student-${Date.now()}@example.com`);",
-                      "}"
+                      "pm.collectionVariables.set('primaryEmail', `student-${Date.now()}@example.com`);"
                     ]
                   }
                 },
@@ -120,7 +136,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/auth/register",
-                "description": "Стандартний cookie mode: створює основного користувача, записує refreshToken у HttpOnly cookie та зберігає accessToken і currentUserId. Щоб зареєструвати нового ще раз, очисть primaryEmail у Variables колекції."
+                "description": "Стандартний cookie mode: створює основного користувача, записує refreshToken у HttpOnly cookie та зберігає accessToken і currentUserId."
               }
             },
             {
@@ -186,9 +202,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "if (!pm.collectionVariables.get('bodyModeEmail')) {",
-                      "  pm.collectionVariables.set('bodyModeEmail', `student-body-${Date.now()}@example.com`);",
-                      "}"
+                      "pm.collectionVariables.set('bodyModeEmail', `student-body-${Date.now()}@example.com`);"
                     ]
                   }
                 },
@@ -352,9 +366,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "if (!pm.collectionVariables.get('otherEmail')) {",
-                      "  pm.collectionVariables.set('otherEmail', `student-other-${Date.now()}@example.com`);",
-                      "}"
+                      "pm.collectionVariables.set('otherEmail', `student-other-${Date.now()}@example.com`);"
                     ]
                   }
                 },
@@ -382,6 +394,10 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Refresh-Token-Transport",
+                    "value": "body"
                   }
                 ],
                 "body": {
@@ -394,7 +410,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/auth/register",
-                "description": "Створює другого користувача для перевірки follow, ownership та ізоляції favorites."
+                "description": "Створює другого користувача для перевірки підписок, прав на рецепти та ізоляції улюблених. Токен зберігається в otherAccessToken. Запусти цей запит перед входом основного користувача в cookie mode, оскільки body mode очищає refresh cookie для цього хоста."
               }
             },
             {
@@ -531,6 +547,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "  const data = pm.response.json();",
                   "  if (data.length) pm.collectionVariables.set('categoryId', data[0].id);",
@@ -554,6 +571,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "  const data = pm.response.json();",
                   "  if (data.length) pm.collectionVariables.set('areaId', data[0].id);",
@@ -577,6 +595,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "  const data = pm.response.json();",
                   "  if (data.length) pm.collectionVariables.set('ingredientId', data[0].id);",
@@ -599,7 +618,16 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/testimonials"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -612,7 +640,16 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/users/current"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get secondary user profile",
@@ -620,7 +657,16 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/users/{{otherUserId}}"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Update avatar",
@@ -639,23 +685,78 @@
               ]
             },
             "url": "{{baseUrl}}/api/users/avatars"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get secondary user followers",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/users/{{otherUserId}}/followers?page=1&limit=12"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{otherUserId}}/followers?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{otherUserId}}", "followers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get my following",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/users/following?page=1&limit=12"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/users/following?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "following"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Follow secondary user",
@@ -663,7 +764,16 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/api/users/{{otherUserId}}/follow"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 201', () => pm.response.to.have.status(201));"]
+              }
+            }
+          ]
         },
         {
           "name": "Unfollow secondary user",
@@ -671,7 +781,16 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/api/users/{{otherUserId}}/follow"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -699,7 +818,21 @@
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes?page=1&limit=12",
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
             "description": "Зберігає ID першого рецепта у recipeId. Додаткові фільтри: category, area, ingredient, owner."
           }
         },
@@ -709,8 +842,52 @@
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes?category={{categoryId}}&area={{areaId}}&ingredient={{ingredientId}}&page=1&limit=12"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes"],
+              "query": [
+                {
+                  "key": "owner",
+                  "value": "{{currentUserId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "{{categoryId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "area",
+                  "value": "{{areaId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "ingredient",
+                  "value": "{{ingredientId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "У Params увімкни потрібні фільтри. Get categories, Get areas і Get ingredients заповнюють ID, а авторизація заповнює currentUserId для фільтра owner."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get popular recipes",
@@ -719,7 +896,16 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/recipes/popular"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get recipe by ID",
@@ -728,7 +914,16 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/recipes/{{recipeId}}"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -740,7 +935,57 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12"
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes", "favorites"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get my favorite recipe IDs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Favorite IDs are a JSON array of strings', () => {",
+                  "    const ids = pm.response.json();",
+                  "    pm.expect(ids).to.be.an('array');",
+                  "    ids.forEach(id => pm.expect(id).to.be.a('string').and.not.empty);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites/ids",
+            "description": "Повертає всі ID улюблених рецептів активного користувача. Порожній список має вигляд []."
           }
         },
         {
@@ -750,6 +995,94 @@
             "header": [],
             "url": "{{baseUrl}}/api/recipes/{{recipeId}}/favorites",
             "description": "Перший запит: 201. Повторний запит: 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 201', () => pm.response.to.have.status(201));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get my favorite recipe IDs with ignored query parameters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Favorite IDs are a JSON array of strings', () => {",
+                  "    const ids = pm.response.json();",
+                  "    pm.expect(ids).to.be.an('array');",
+                  "    ids.forEach(id => pm.expect(id).to.be.a('string').and.not.empty);",
+                  "  });",
+                  "}",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Includes the recipe just added', () => {",
+                  "    pm.expect(pm.response.json()).to.include(pm.variables.get('recipeId'));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes/favorites/ids?page=999&limit=invalid",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes", "favorites", "ids"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "999"
+                },
+                {
+                  "key": "limit",
+                  "value": "invalid"
+                }
+              ]
+            },
+            "description": "Запусти після Add recipe to favorites. Query-параметри ігноруються, тому вибраний рецепт є у відповіді."
+          }
+        },
+        {
+          "name": "Get favorite recipe IDs for a new secondary user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('New secondary user has no favorites', () => pm.expect(pm.response.json()).to.deep.equal([]));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites/ids",
+            "description": "Запусти після Register secondary user і Add recipe to favorites від імені основного користувача. У нового другого користувача список порожній."
           }
         },
         {
@@ -759,20 +1092,58 @@
             "header": [],
             "url": "{{baseUrl}}/api/recipes/{{recipeId}}/favorites",
             "description": "Перше видалення: 204. Повторне: 404."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
         },
         {
           "name": "Get secondary user's favorites",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{otherAccessToken}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherAccessToken}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12",
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes/favorites?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes", "favorites"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
             "description": "Перевірка ізоляції: список не повинен успадковувати favorites основного користувача."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -784,8 +1155,31 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes/own?page=1&limit=12"
-          }
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes/own?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes", "own"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
         },
         {
           "name": "Create recipe",
@@ -809,7 +1203,11 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "title", "value": "Student Test Recipe", "type": "text" },
+                {
+                  "key": "title",
+                  "value": "Student Test Recipe",
+                  "type": "text"
+                },
                 {
                   "key": "description",
                   "value": "Recipe created from the Postman collection",
@@ -820,9 +1218,21 @@
                   "value": "Mix the ingredients and cook until ready.",
                   "type": "text"
                 },
-                { "key": "time", "value": "30", "type": "text" },
-                { "key": "category", "value": "{{categoryId}}", "type": "text" },
-                { "key": "area", "value": "{{areaId}}", "type": "text" },
+                {
+                  "key": "time",
+                  "value": "30",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "area",
+                  "value": "{{areaId}}",
+                  "type": "text"
+                },
                 {
                   "key": "ingredients",
                   "value": "[{\"id\":\"{{ingredientId}}\",\"measure\":\"100g\"}]",
@@ -841,26 +1251,50 @@
           }
         },
         {
+          "name": "Try to delete another user's recipe",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/{{createdRecipeId}}",
+            "description": "Запусти до Delete created recipe. Очікується 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 403', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ]
+        },
+        {
           "name": "Delete created recipe",
           "request": {
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/api/recipes/{{createdRecipeId}}",
             "description": "Видаляє рецепт, створений попереднім запитом. Очікується 204."
-          }
-        },
-        {
-          "name": "Try to delete another user's recipe",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{otherAccessToken}}", "type": "string" }]
-            },
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/api/recipes/{{createdRecipeId}}",
-            "description": "Запусти до Delete created recipe. Очікується 403."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
         }
       ]
     },
@@ -875,6 +1309,62 @@
             "header": [],
             "url": "{{baseUrl}}/api/recipes/favorites",
             "description": "Очікується 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get favorite recipe IDs without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites/ids",
+            "description": "Очікується 401."
+          }
+        },
+        {
+          "name": "Get favorite recipe IDs with invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-token",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recipes/favorites/ids",
+            "description": "Очікується 401."
           }
         },
         {
@@ -883,9 +1373,32 @@
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/recipes?page=0&limit=101",
+            "url": {
+              "raw": "{{baseUrl}}/api/recipes?page=0&limit=101",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "recipes"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "101"
+                }
+              ]
+            },
             "description": "Очікується 400."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ]
         },
         {
           "name": "Missing recipe",
@@ -895,22 +1408,49 @@
             "header": [],
             "url": "{{baseUrl}}/api/recipes/non-existing-recipe-id",
             "description": "Очікується 404."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ]
         },
         {
           "name": "Register with invalid body",
           "request": {
             "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/register",
             "description": "Очікується 400."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ]
         }
       ]
     }
