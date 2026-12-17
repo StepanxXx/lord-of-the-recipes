@@ -207,6 +207,22 @@ describe('Public references, recipes, favorites, and own recipes lifecycle', () 
     expect(ownerFavs.status).toBe(200);
     expect(ownerFavs.body.data).toHaveLength(0);
 
+    const favoriteIdsPath = '/api/recipes/favorites/ids';
+    const [otherFavIds, ownerFavIds, missingToken, invalidToken] = await Promise.all([
+      request(app)
+        .get(`${favoriteIdsPath}?page=99&limit=invalid&unknown=true`)
+        .set('Authorization', `Bearer ${other.token}`),
+      request(app).get(favoriteIdsPath).set('Authorization', `Bearer ${owner.token}`),
+      request(app).get(favoriteIdsPath),
+      request(app).get(favoriteIdsPath).set('Authorization', 'Bearer invalid'),
+    ]);
+    expect(otherFavIds.status).toBe(200);
+    expect(otherFavIds.body).toEqual([recipeId]);
+    expect(ownerFavIds.status).toBe(200);
+    expect(ownerFavIds.body).toEqual([]);
+    expect(missingToken.status).toBe(401);
+    expect(invalidToken.status).toBe(401);
+
     const removeFav = await request(app)
       .delete(`/api/recipes/${recipeId}/favorites`)
       .set('Authorization', `Bearer ${other.token}`);

@@ -880,6 +880,43 @@
         }
       }
     },
+    "/recipes/favorites/ids": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get favorite recipe IDs of the logged-in user",
+        "operationId": "listFavoriteRecipeIds",
+        "description": "Returns all favorite recipe IDs. Query parameters are ignored.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of favorite recipe IDs, empty when the user has no favorites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "example": [
+                  "clx0example0000000000001",
+                  "clx0example0000000000002"
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/recipes/own": {
       "get": {
         "tags": [
