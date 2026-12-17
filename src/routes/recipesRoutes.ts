@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
   addFavRecipe,
   addRecipe,
+  getFavRecipeIds,
   getFavRecipes,
   getOwnRecipes,
   getPopularRecipes,
@@ -43,6 +44,8 @@ recipesRouter.get(
   validateQuery(paginationSchema),
   ctrlWrapper(getFavRecipes),
 );
+
+recipesRouter.get('/favorites/ids', authMiddleware, ctrlWrapper(getFavRecipeIds));
 
 recipesRouter.get(
   '/own',
