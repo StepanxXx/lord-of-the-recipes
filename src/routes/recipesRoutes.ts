@@ -20,7 +20,11 @@ import validateBody from '../middlewares/validateBody.js';
 import { upload } from '../middlewares/uploadMiddleware.js';
 import handleUploadErrors from '../middlewares/handleUploadErrors.js';
 import cleanupUploadedFile from '../middlewares/cleanupUploadedFile.js';
-import { createRecipeSchema, recipesQuerySchema } from '../validators/recipesValidator.js';
+import {
+  createRecipeSchema,
+  favoriteIdsQuerySchema,
+  recipesQuerySchema,
+} from '../validators/recipesValidator.js';
 
 const recipesRouter = Router();
 
@@ -45,7 +49,12 @@ recipesRouter.get(
   ctrlWrapper(getFavRecipes),
 );
 
-recipesRouter.get('/favorites/ids', authMiddleware, ctrlWrapper(getFavRecipeIds));
+recipesRouter.get(
+  '/favorites/ids',
+  authMiddleware,
+  validateQuery(favoriteIdsQuerySchema),
+  ctrlWrapper(getFavRecipeIds),
+);
 
 recipesRouter.get(
   '/own',

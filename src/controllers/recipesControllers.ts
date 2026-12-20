@@ -45,7 +45,7 @@ export const getFavRecipeIds = async (req: Request, res: Response) => {
   if (!req.user) {
     throw new HttpError(401, 'Not authorized');
   }
-  const ids = await recipesService.listFavoriteRecipeIds(req.user.sub);
+  const ids = await recipesService.listFavoriteRecipeIds(req.user.sub, res.locals.query.ids);
   res.json(ids);
 };
 

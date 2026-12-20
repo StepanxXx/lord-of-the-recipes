@@ -17,6 +17,18 @@ export const recipesQuerySchema = z.strictObject({
 
 export type RecipesQuery = z.infer<typeof recipesQuerySchema>;
 
+export const favoriteIdsQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform(value =>
+      value
+        .split(',')
+        .map(id => id.trim())
+        .filter(Boolean),
+    )
+    .optional(),
+});
+
 const recipeIngredientSchema = z.strictObject({
   id: z.string().trim().min(1),
   measure: z.string().trim().min(1).max(100),
