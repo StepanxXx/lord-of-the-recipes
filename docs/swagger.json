@@ -887,15 +887,27 @@
         ],
         "summary": "Get favorite recipe IDs of the logged-in user",
         "operationId": "listFavoriteRecipeIds",
-        "description": "Returns all favorite recipe IDs. Query parameters are ignored.",
+        "description": "Returns favorite recipe IDs matching the optional comma-separated list. If omitted, returns all favorite recipe IDs.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated recipe IDs to check",
+            "schema": {
+              "type": "string"
+            },
+            "example": "clx0example0000000000001,clx0example0000000000002"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Array of favorite recipe IDs, empty when the user has no favorites",
+            "description": "Array of favorite recipe IDs, empty when no favorites match",
             "content": {
               "application/json": {
                 "schema": {
@@ -910,6 +922,9 @@
                 ]
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"

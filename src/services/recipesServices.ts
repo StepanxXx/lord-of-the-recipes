@@ -102,9 +102,9 @@ export const listFavoriteRecipes = async (userId: string, pagination: Pagination
   };
 };
 
-export const listFavoriteRecipeIds = async (userId: string) => {
+export const listFavoriteRecipeIds = async (userId: string, ids?: string[]) => {
   const favorites = await prisma.userFavorite.findMany({
-    where: { userId },
+    where: { userId, recipeId: ids === undefined ? undefined : { in: ids } },
     select: { recipeId: true },
   });
   return favorites.map(({ recipeId }) => recipeId);
